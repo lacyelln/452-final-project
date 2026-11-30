@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { supabase } from "../lib/supabase";
+import { useConfirm } from "../lib/useConfirm";
+import AddToggle from "./AddToggle";
 
 interface StaffRow {
 	id: number;
@@ -43,9 +45,12 @@ export default function StaffSettings() {
 	const [version, setVersion] = useState(0); // bump to reload the list
 	const [loaded, setLoaded] = useState<{ version: number; rows: StaffRow[]; error: string | null } | null>(null);
 	const [add, setAdd] = useState({ first_name: "", last_name: "", email: "", sections: "" });
+	const [adding, setAdding] = useState(false); // is the add box open
 	const [editing, setEditing] = useState<EditForm | null>(null);
 	const [working, setWorking] = useState(false);
-	const [message, setMessage] = useState<string | null>(null); // the last action's error
+	const [message, setMessage] = useState<string | null>(null); // an error not tied to one person (adding)
+	const [rowError, setRowError] = useState<{ id: number; text: string } | null>(null); // shown inside that person's card
+	const { confirm, dialog } = useConfirm();
 
 	useEffect(() => {
 		let cancelled = false;
@@ -63,6 +68,7 @@ export default function StaffSettings() {
 	async function act(call: () => PromiseLike<{ error: RpcError | null }>): Promise<RpcError | null> {
 		setWorking(true);
 		setMessage(null);
+		setRowError(null);
 		const { error } = await call();
 		setWorking(false);
 		if (!error) setVersion((current) => current + 1);
@@ -86,14 +92,17 @@ export default function StaffSettings() {
 		);
 		if (error)
 			setMessage(error.code === "23505" ? "A staff member with that email already exists." : error.message);
-		else setAdd({ first_name: "", last_name: "", email: "", sections: "" });
+		else {
+			setAdd({ first_name: "", last_name: "", email: "", sections: "" });
+			setAdding(false);
+		}
 	}
 
 	async function saveEdit(original: StaffRow) {
 		if (!editing) return;
 		const sections = parseSections(editing.sections);
 		if (sections === null) {
-			setMessage("Sections must be whole numbers separated by commas, like 1, 12, 14.");
+			setRowError({ id: original.id, text: "Sections must be whole numbers separated by commas, like 1, 12, 14." });
 			return;
 		}
 		// send only what changed (update_staff refuses a call that changes nothing)
@@ -107,75 +116,110 @@ export default function StaffSettings() {
 			return;
 		}
 		const error = await act(() => supabase.rpc("update_staff", { p_id: original.id, ...changes }));
-		if (error) setMessage(error.code === "23505" ? "Another staff member already has that email." : error.message);
+		if (error)
+			setRowError({
+				id: original.id,
+				text: error.code === "23505" ? "Another staff member already has that email." : error.message,
+			});
 		else setEditing(null);
 	}
 
+	// Reactivating needs no confirmation; deactivating does, because it removes their login.
 	async function setActive(row: StaffRow, active: boolean) {
-		if (
-			!active &&
-			!window.confirm(`Deactivate ${fullName(row)}? They lose their login, but their past entries stay.`)
-		)
-			return;
+		if (!active) {
+			const ok = await confirm({
+				title: `Deactivate ${fullName(row)}?`,
+				message: "They lose their login, but their past entries and actions stay.",
+				confirmLabel: "Deactivate",
+			});
+			if (!ok) return;
+		}
+		await changeActive(row, active);
+	}
+
+	async function changeActive(row: StaffRow, active: boolean) {
 		const error = await act(() => supabase.rpc("update_staff", { p_id: row.id, p_active: active }));
-		if (error) setMessage(error.message);
+		if (error) setRowError({ id: row.id, text: error.message });
 	}
 
 	async function remove(row: StaffRow) {
-		if (!window.confirm(`Delete ${fullName(row)}? This permanently removes them.`)) return;
+		const ok = await confirm({
+			title: `Delete ${fullName(row)}?`,
+			message: "This permanently removes them.",
+			confirmLabel: "Delete",
+		});
+		if (!ok) return;
 		const error = await act(() => supabase.rpc("delete_staff", { p_id: row.id }));
 		if (!error) return;
 		// Staff who wrote entries or actions can't be deleted; offer to deactivate them instead.
 		if (error.code === "23503") {
-			if (
-				window.confirm(
-					`${fullName(row)} has written entries or actions, so they can't be deleted. Deactivate them instead?`,
-				)
-			) {
-				await setActive(row, false);
-			}
+			const deactivate = await confirm({
+				title: `${fullName(row)} can't be deleted`,
+				message:
+					"They have written entries or actions, so they can't be removed. Deactivate them instead? They lose their login, but their past entries and actions stay.",
+				confirmLabel: "Deactivate",
+			});
+			if (deactivate) await changeActive(row, false); // they just agreed, so no second prompt
 			return;
 		}
-		setMessage(error.message);
+		setRowError({ id: row.id, text: error.message });
 	}
 
 	return (
 		<section>
-			<h3>Staff</h3>
+			<div className="settings-heading">
+				<h3>Staff</h3>
+				<AddToggle
+					open={adding}
+					label="Add a staff member"
+					onToggle={() => {
+						setAdding((open) => !open);
+						setAdd({ first_name: "", last_name: "", email: "", sections: "" });
+						setMessage(null);
+					}}
+				/>
+			</div>
 
-			<form className="settings-add settings-add-staff" onSubmit={create}>
-				<input
-					value={add.first_name}
-					onChange={(e) => setAdd({ ...add, first_name: e.target.value })}
-					placeholder="First name"
-					aria-label="First name"
-					required
-				/>
-				<input
-					value={add.last_name}
-					onChange={(e) => setAdd({ ...add, last_name: e.target.value })}
-					placeholder="Last name"
-					aria-label="Last name"
-					required
-				/>
-				<input
-					type="email"
-					value={add.email}
-					onChange={(e) => setAdd({ ...add, email: e.target.value })}
-					placeholder="Email"
-					aria-label="Email"
-					required
-				/>
-				<input
-					value={add.sections}
-					onChange={(e) => setAdd({ ...add, sections: e.target.value })}
-					placeholder="Sections, e.g. 1, 12"
-					aria-label="Sections"
-				/>
-				<button className="btn btn-secondary btn-small" disabled={working}>
-					Add staff
-				</button>
-			</form>
+			{adding && (
+				<form className="staff-add-box" onSubmit={create}>
+					<div className="staff-add-fields">
+						<input
+							value={add.first_name}
+							onChange={(e) => setAdd({ ...add, first_name: e.target.value })}
+							placeholder="First name"
+							aria-label="First name"
+							autoFocus
+							required
+						/>
+						<input
+							value={add.last_name}
+							onChange={(e) => setAdd({ ...add, last_name: e.target.value })}
+							placeholder="Last name"
+							aria-label="Last name"
+							required
+						/>
+						<input
+							type="email"
+							value={add.email}
+							onChange={(e) => setAdd({ ...add, email: e.target.value })}
+							placeholder="Email"
+							aria-label="Email"
+							required
+						/>
+						<input
+							value={add.sections}
+							onChange={(e) => setAdd({ ...add, sections: e.target.value })}
+							placeholder="Sections, e.g. 1, 12"
+							aria-label="Sections"
+						/>
+					</div>
+					<span className="settings-actions">
+						<button className="btn btn-secondary btn-small" disabled={working}>
+							Add staff
+						</button>
+					</span>
+				</form>
+			)}
 
 			{message && (
 				<p className="error" role="alert">
@@ -272,6 +316,7 @@ export default function StaffSettings() {
 											disabled={working}
 											onClick={() => {
 												setMessage(null);
+												setRowError(null);
 												setEditing({
 													id: row.id,
 													first_name: row.first_name,
@@ -300,10 +345,16 @@ export default function StaffSettings() {
 									</span>
 								</>
 							)}
+							{rowError?.id === row.id && (
+								<p className="error settings-row-error" role="alert">
+									{rowError.text}
+								</p>
+							)}
 						</li>
 					))}
 				</ul>
 			)}
+			{dialog}
 		</section>
 	);
 }

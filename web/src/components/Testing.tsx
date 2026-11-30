@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { useConfirm } from '../lib/useConfirm'
 import Dropdown from './Dropdown'
 import EntryPicker from './EntryPicker'
 import { buildArgs, operations } from '../testing/operations'
@@ -7,6 +8,7 @@ import { buildArgs, operations } from '../testing/operations'
 // Developer tool: pick one of the API functions in database/rpc/, fill in its arguments,
 // and run it as the signed-in user (so RLS applies) to see exactly what comes back.
 export default function Testing() {
+  const { confirm, dialog } = useConfirm()
   const [index, setIndex] = useState(0)
   const [values, setValues] = useState<Record<string, string>>({})
   const [running, setRunning] = useState(false)
@@ -41,7 +43,10 @@ export default function Testing() {
       setError(built.error)
       return
     }
-    if (op.fn.startsWith('delete_') && !window.confirm(`Really run ${op.fn}? This changes real data.`)) return
+    if (op.fn.startsWith('delete_')) {
+      const ok = await confirm({ title: `Run ${op.fn}?`, message: 'This changes real data.', confirmLabel: 'Run' })
+      if (!ok) return
+    }
 
     setSent(`supabase.rpc('${op.fn}', ${JSON.stringify(built.args)})`)
     setRunning(true)
@@ -65,7 +70,7 @@ export default function Testing() {
   }
 
   return (
-    <div className="testing wide">
+    <div className="testing">
       <div className="field">
         <span>Operation</span>
         <Dropdown
@@ -119,6 +124,7 @@ export default function Testing() {
       {sent && <p className="muted sent">{sent}</p>}
       {error && <p className="error">{error}</p>}
       {result !== null && <pre className="result">{result}</pre>}
+      {dialog}
     </div>
   )
 }
