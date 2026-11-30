@@ -1,263 +1,294 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { supabase } from '../lib/supabase'
-import AssignmentStats from './AssignmentStats'
-import StudentHistory from './StudentHistory'
+import { useEffect, useState, type FormEvent } from "react";
+import type { Semester } from "../lib/semester";
+import { supabase } from "../lib/supabase";
+import AssignmentStats from "./AssignmentStats";
+import { loadStudentHistory, type History } from "../lib/studentHistory";
+import StudentHistory from "./StudentHistory";
 
-type SearchMode = 'students' | 'assignments'
+type SearchMode = "students" | "assignments";
 
 interface StudentResult {
-  id: number
-  semester_id: number
-  full_name: string
-  lecture_section: number
-  lab_section: number
-  net_id: string
-  online: boolean
+	id: number;
+	semester_id: number;
+	full_name: string;
+	lecture_section: number;
+	lab_section: number;
+	net_id: string;
+	online: boolean;
 }
 
-const RESULT_LIMIT = 50
+const RESULT_LIMIT = 50;
 
 // Alphabetical by full name (ignoring case); the same name in several semesters lists the newest first.
 function sortStudents(students: StudentResult[]): StudentResult[] {
-  return [...students].sort(
-    (a, b) => a.full_name.localeCompare(b.full_name, undefined, { sensitivity: 'base' }) || b.semester_id - a.semester_id,
-  )
+	return [...students].sort(
+		(a, b) =>
+			a.full_name.localeCompare(b.full_name, undefined, { sensitivity: "base" }) || b.semester_id - a.semester_id,
+	);
+}
+
+// Students for the chosen semester (or every semester when semester is null). An empty term
+// lists everyone; otherwise it matches the term as a name or as a Net ID. All through read_students.
+async function fetchStudents(
+	term: string,
+	semester: number | null,
+): Promise<{ students: StudentResult[]; error: string | null }> {
+	const scope = semester === null ? {} : { p_semester_id: semester };
+
+	if (!term) {
+		const { data, error } = await supabase.rpc("read_students", scope);
+		if (error) return { students: [], error: error.message };
+		return { students: sortStudents((data ?? []) as StudentResult[]), error: null };
+	}
+
+	const [byName, byNetId] = await Promise.all([
+		supabase.rpc("read_students", { ...scope, p_full_name: term }).limit(RESULT_LIMIT),
+		supabase.rpc("read_students", { ...scope, p_net_id: term }).limit(RESULT_LIMIT),
+	]);
+	if (byName.error) return { students: [], error: byName.error.message };
+	if (byNetId.error) return { students: [], error: byNetId.error.message };
+
+	const students = new Map<number, StudentResult>();
+	for (const student of [...(byName.data ?? []), ...(byNetId.data ?? [])] as StudentResult[]) {
+		students.set(student.id, student);
+	}
+	return { students: sortStudents([...students.values()]), error: null };
 }
 
 function StudentSearchResult({
-  student,
-  expanded,
-  onToggle,
+	student,
+	semesterName,
+	showSemester,
+	semesterId,
 }: {
-  student: StudentResult
-  expanded: boolean
-  onToggle: (id: number) => void
+	student: StudentResult;
+	semesterName: string;
+	showSemester: boolean; // only when All semesters is selected; otherwise the navbar already says which
+	semesterId: number | null; // the page's semester setting, which the history follows
 }) {
-  const panelId = `student-history-${student.id}`
-  return (
-    <li className="search-result">
-      <div className="student-result-header">
-        <strong>{student.full_name}</strong>
-        <button
-          type="button"
-          className="btn btn-secondary btn-small"
-          aria-expanded={expanded}
-          aria-controls={expanded ? panelId : undefined}
-          aria-label={`Stats and history for ${student.full_name}, ${student.net_id}`}
-          onClick={() => onToggle(student.id)}
-        >
-          Stats / history {expanded ? '▴' : '▾'}
-        </button>
-      </div>
-      <span>{student.net_id}</span>
-      <span>Lecture {student.lecture_section} · Lab {student.lab_section}</span>
-      <span>Semester #{student.semester_id}{student.online ? ' · Online' : ''}</span>
-      {expanded && (
-        <div id={panelId}>
-          <StudentHistory netId={student.net_id} />
-        </div>
-      )}
-    </li>
-  )
+	const [open, setOpen] = useState(false);
+	const [loading, setLoading] = useState(false);
+	const [history, setHistory] = useState<History | null>(null);
+	const [historyError, setHistoryError] = useState<string | null>(null);
+	const panelId = `student-history-${student.id}`;
+	const details = [showSemester && semesterName, student.online && "Online"].filter(Boolean).join(" · ");
+
+	// Opening fetches first (spinner in the button), then the panel drops in. Closing just hides it.
+	async function toggle() {
+		if (open) {
+			setOpen(false);
+			setHistory(null);
+			setHistoryError(null);
+			return;
+		}
+		setLoading(true);
+		try {
+			setHistory(await loadStudentHistory(student.net_id, semesterId));
+			setHistoryError(null);
+		} catch (error) {
+			setHistory(null);
+			setHistoryError(error instanceof Error ? error.message : "Unable to load.");
+		}
+		setLoading(false);
+		setOpen(true);
+	}
+
+	return (
+		<li className="search-result">
+			<div className="student-result-top">
+				<div className="student-result-info">
+					<strong>{student.full_name}</strong>
+					<span className="student-netid">(netId: {student.net_id})</span>
+					<span>
+						Lecture {student.lecture_section} · Lab {student.lab_section}
+					</span>
+					{details && <span>{details}</span>}
+				</div>
+				<button
+					type="button"
+					className="history-toggle"
+					aria-expanded={open}
+					aria-controls={open ? panelId : undefined}
+					aria-busy={loading}
+					aria-label={`See more about ${student.full_name}, ${student.net_id}`}
+					disabled={loading}
+					onClick={toggle}
+				>
+					See more {loading ? <span className="spinner" aria-hidden="true" /> : open ? "▴" : "▾"}
+				</button>
+			</div>
+			{open && (
+				<div id={panelId} className="history-reveal">
+					<div className="history-reveal-inner">
+						<div className="history-panel">
+							{history ? (
+								<StudentHistory history={history} showSemester={semesterId === null} />
+							) : (
+								<p className="error" role="alert">
+									Could not load more: {historyError}
+								</p>
+							)}
+						</div>
+					</div>
+				</div>
+			)}
+		</li>
+	);
 }
 
-export default function Home() {
-  const [openIds, setOpenIds] = useState<Set<number>>(new Set()) // students whose stats/history is expanded
-  const [mode, setMode] = useState<SearchMode>('students')
-  const [query, setQuery] = useState('')
-  const [studentResults, setStudentResults] = useState<StudentResult[]>([])
-  const [searchedAssignment, setSearchedAssignment] = useState('')
-  const [assignmentSearchVersion, setAssignmentSearchVersion] = useState(0)
-  const [hasSearched, setHasSearched] = useState(false)
-  const [listing, setListing] = useState<'all' | 'search'>('all') // whether the list is every student or a search
-  const [busy, setBusy] = useState(true) // true until the first full list has loaded
-  const [error, setError] = useState<string | null>(null)
+interface Loaded {
+	key: string; // which semester + search this list answers
+	term: string;
+	semesterId: number | null;
+	students: StudentResult[];
+	error: string | null;
+}
 
-  // Shows the result of read_students with no filters (every student, alphabetically).
-  function showAllStudents(data: unknown, rpcError: { message: string } | null) {
-    if (rpcError) {
-      setError(rpcError.message)
-      setStudentResults([])
-      setHasSearched(false)
-    } else {
-      setStudentResults(sortStudents((data ?? []) as StudentResult[]))
-      setListing('all')
-      setHasSearched(true)
-    }
-    setBusy(false)
-  }
+export default function Home({ semesters, semesterId }: { semesters: Semester[]; semesterId: number | null }) {
+	const [mode, setMode] = useState<SearchMode>("students");
+	const [query, setQuery] = useState("");
+	const [studentTerm, setStudentTerm] = useState(""); // the submitted student search ('' = everyone)
+	const [loaded, setLoaded] = useState<Loaded | null>(null);
+	const [searchedAssignment, setSearchedAssignment] = useState("");
+	const [assignmentSearchVersion, setAssignmentSearchVersion] = useState(0);
+	const [formError, setFormError] = useState<string | null>(null);
 
-  // Reload the full list (used when switching back to Students or searching with an empty box).
-  async function loadAllStudents() {
-    setBusy(true)
-    setError(null)
-    setSearchedAssignment('')
-    const { data, error: rpcError } = await supabase.rpc('read_students')
-    showAllStudents(data, rpcError)
-  }
+	// The student list is a function of (semester, search). Whenever either changes, load the new
+	// list; "busy" is simply "the list on screen answers a different question than the current one".
+	const requestKey = `${semesterId ?? "all"}|${studentTerm}`;
+	useEffect(() => {
+		if (mode !== "students") return;
+		let cancelled = false;
+		fetchStudents(studentTerm, semesterId).then((result) => {
+			if (!cancelled) setLoaded({ key: requestKey, term: studentTerm, semesterId, ...result });
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, [mode, studentTerm, semesterId, requestKey]);
 
-  // Show all students as soon as the page opens.
-  useEffect(() => {
-    let cancelled = false
-    supabase.rpc('read_students').then(({ data, error: rpcError }) => {
-      if (!cancelled) showAllStudents(data, rpcError)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [])
+	const busy = mode === "students" && loaded?.key !== requestKey;
+	const error = formError ?? (mode === "students" ? (loaded?.error ?? null) : null);
 
-  function toggleHistory(id: number) {
-    setOpenIds((previous) => {
-      const next = new Set(previous)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
+	function changeMode(nextMode: SearchMode) {
+		setMode(nextMode);
+		setQuery("");
+		setFormError(null);
+		setSearchedAssignment("");
+		if (nextMode === "students") setStudentTerm("");
+	}
 
-  function changeMode(nextMode: SearchMode) {
-    setMode(nextMode)
-    setStudentResults([])
-    setSearchedAssignment('')
-    setHasSearched(false)
-    setError(null)
-    setQuery('')
-    if (nextMode === 'students') loadAllStudents()
-  }
+	function search(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		const searchTerm = query.trim();
+		setFormError(null);
 
-  async function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const searchTerm = query.trim()
-    if (!searchTerm && mode === 'students') {
-      await loadAllStudents()
-      return
-    }
-    if (!searchTerm) {
-      setError('Enter an assignment to search.')
-      setHasSearched(false)
-      setStudentResults([])
-      setSearchedAssignment('')
-      return
-    }
+		if (mode === "students") {
+			setStudentTerm(searchTerm); // an empty box lists everyone again
+			return;
+		}
+		if (!searchTerm) {
+			setFormError("Enter an assignment to search.");
+			setSearchedAssignment("");
+			return;
+		}
+		setSearchedAssignment(searchTerm);
+		setAssignmentSearchVersion((version) => version + 1);
+	}
 
-    setBusy(true)
-    setError(null)
-    setHasSearched(false)
-    setStudentResults([])
-    setSearchedAssignment('')
+	const semesterNames = new Map(semesters.map((semester) => [semester.id, semester.name]));
+	const nameOf = (id: number) => semesterNames.get(id) ?? `Semester #${id}`;
+	const students = loaded?.error ? [] : (loaded?.students ?? []);
+	const resultCount = students.length;
 
-    try {
-      if (mode === 'students') {
-        const [nameSearch, netIdSearch] = await Promise.all([
-          supabase.rpc('read_students', { p_full_name: searchTerm }).limit(RESULT_LIMIT),
-          supabase.rpc('read_students', { p_net_id: searchTerm }).limit(RESULT_LIMIT),
-        ])
+	return (
+		<div className="home">
+			<header className="home-intro">
+				<h2>Find a student or assignment</h2>
+				<p className="muted">Search registered students or assignments in recorded AI-use entries.</p>
+			</header>
 
-        if (nameSearch.error) throw new Error(nameSearch.error.message)
-        if (netIdSearch.error) throw new Error(netIdSearch.error.message)
+			<form className="home-search" onSubmit={search}>
+				<div className="search-modes" role="group" aria-label="Choose what to search">
+					<button
+						type="button"
+						className={mode === "students" ? "search-mode active" : "search-mode"}
+						aria-pressed={mode === "students"}
+						disabled={busy}
+						onClick={() => changeMode("students")}
+					>
+						Students
+					</button>
+					<button
+						type="button"
+						className={mode === "assignments" ? "search-mode active" : "search-mode"}
+						aria-pressed={mode === "assignments"}
+						disabled={busy}
+						onClick={() => changeMode("assignments")}
+					>
+						Assignments
+					</button>
+				</div>
+				<label className="visually-hidden" htmlFor="home-search-input">
+					{mode === "students" ? "Search by student name or Net ID" : "Search assignment names"}
+				</label>
+				<input
+					id="home-search-input"
+					className="home-search-input"
+					type="search"
+					value={query}
+					onChange={(event) => setQuery(event.target.value)}
+					placeholder={mode === "students" ? "Student name or Net ID" : "Assignment name"}
+					maxLength={100}
+					disabled={busy}
+					required={mode === "assignments"}
+				/>
+				<button className="btn home-search-button" type="submit" disabled={busy}>
+					{busy ? "Searching..." : "Search"}
+				</button>
+			</form>
 
-        const students = new Map<number, StudentResult>()
-        for (const student of [...(nameSearch.data ?? []), ...(netIdSearch.data ?? [])]) {
-          students.set(student.id, student)
-        }
-        setStudentResults(sortStudents([...students.values()]))
-        setListing('search')
-      } else {
-        setSearchedAssignment(searchTerm)
-        setAssignmentSearchVersion((version) => version + 1)
-      }
+			{error && (
+				<p className="error search-message" role="alert">
+					{error}
+				</p>
+			)}
 
-      setHasSearched(true)
-    } catch (searchError) {
-      setError(searchError instanceof Error ? searchError.message : 'Search failed. Please try again.')
-    } finally {
-      setBusy(false)
-    }
-  }
+			{mode === "assignments" && searchedAssignment && (
+				<AssignmentStats
+					key={assignmentSearchVersion}
+					searchTerm={searchedAssignment}
+					semesterId={semesterId}
+				/>
+			)}
 
-  const resultCount = studentResults.length
+			{mode === "students" && loaded !== null && !loaded.error && (
+				<section className="search-results" aria-live="polite">
+					<h3>
+						{resultCount === 0
+							? "No results found"
+							: loaded.term === ""
+								? `${loaded.semesterId === null ? "All students" : `Students in ${nameOf(loaded.semesterId)}`} (${resultCount})`
+								: resultCount === RESULT_LIMIT
+									? `Showing up to ${RESULT_LIMIT} results`
+									: `${resultCount} result${resultCount === 1 ? "" : "s"}`}
+					</h3>
 
-  return (
-    <div className="home">
-      <header className="home-intro">
-        <h2>Find a student or assignment</h2>
-        <p className="muted">Search registered students or assignments in recorded AI-use entries.</p>
-      </header>
-
-      <form className="home-search" onSubmit={search}>
-        <div className="search-modes" role="group" aria-label="Choose what to search">
-          <button
-            type="button"
-            className={mode === 'students' ? 'search-mode active' : 'search-mode'}
-            aria-pressed={mode === 'students'}
-            disabled={busy}
-            onClick={() => changeMode('students')}
-          >
-            Students
-          </button>
-          <button
-            type="button"
-            className={mode === 'assignments' ? 'search-mode active' : 'search-mode'}
-            aria-pressed={mode === 'assignments'}
-            disabled={busy}
-            onClick={() => changeMode('assignments')}
-          >
-            Assignments
-          </button>
-        </div>
-        <label className="visually-hidden" htmlFor="home-search-input">
-          {mode === 'students' ? 'Search by student name or Net ID' : 'Search assignment names'}
-        </label>
-        <input
-          id="home-search-input"
-          className="home-search-input"
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={mode === 'students' ? 'Student name or Net ID' : 'Assignment name'}
-          maxLength={100}
-          disabled={busy}
-          required={mode === 'assignments'}
-        />
-        <button className="btn home-search-button" type="submit" disabled={busy}>
-          {busy ? 'Searching...' : 'Search'}
-        </button>
-      </form>
-
-      {error && <p className="error search-message" role="alert">{error}</p>}
-
-      {mode === 'assignments' && searchedAssignment && (
-        <AssignmentStats key={assignmentSearchVersion} searchTerm={searchedAssignment} />
-      )}
-
-      {mode === 'students' && hasSearched && (
-        <section className="search-results" aria-live="polite">
-          <h3>
-            {resultCount === 0
-              ? 'No results found'
-              : listing === 'all'
-                ? `All students (${resultCount})`
-                : resultCount === RESULT_LIMIT
-                  ? `Showing up to ${RESULT_LIMIT} results`
-                  : `${resultCount} result${resultCount === 1 ? '' : 's'}`}
-          </h3>
-
-          {mode === 'students' && studentResults.length > 0 && (
-            <ul className="result-list">
-              {studentResults.map((student) => (
-                <StudentSearchResult
-                  key={student.id}
-                  student={student}
-                  expanded={openIds.has(student.id)}
-                  onToggle={toggleHistory}
-                />
-              ))}
-            </ul>
-          )}
-
-        </section>
-      )}
-    </div>
-  )
+					{resultCount > 0 && (
+						<ul className="result-list">
+							{students.map((student) => (
+								<StudentSearchResult
+									key={`${student.id}-${semesterId ?? "all"}`}
+									student={student}
+									semesterName={nameOf(student.semester_id)}
+									showSemester={loaded.semesterId === null}
+									semesterId={semesterId}
+								/>
+							))}
+						</ul>
+					)}
+				</section>
+			)}
+		</div>
+	);
 }

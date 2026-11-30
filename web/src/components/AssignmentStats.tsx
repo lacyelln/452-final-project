@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { containsPattern } from '../lib/search'
 import { supabase } from '../lib/supabase'
 
 interface Semester {
@@ -14,6 +13,11 @@ interface Student {
   semester_id: number
 }
 
+interface EntryRow {
+  assignment: string
+  student_id: number
+}
+
 interface Assignment {
   key: string
   name: string
@@ -26,83 +30,47 @@ interface AssignmentData {
 }
 
 const PAGE_SIZE = 500
-const LOOKUP_SIZE = 50
 
-async function loadAssignments(searchTerm: string, signal: AbortSignal): Promise<AssignmentData> {
-  const entries: { assignment: string; student_id: number }[] = []
-  let offset = 0
-  let total: number | null = null
-
-  do {
-    const { data, count, error } = await supabase
-      .from('entry')
-      .select('id, assignment, student_id', { count: 'exact' })
-      .ilike('assignment', containsPattern(searchTerm))
-      .order('id')
-      .range(offset, offset + PAGE_SIZE - 1)
-      .abortSignal(signal)
-
+// Reads every row of a set-returning rpc by requesting it a page at a time (the API caps one
+// response at its row limit). The rpc must have a fully deterministic order for this to be exact.
+async function readAll<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
+): Promise<T[]> {
+  const rows: T[] = []
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await page(from, from + PAGE_SIZE - 1)
     if (error) throw new Error(error.message)
-    if (!data || count === null) throw new Error('Could not determine the number of matching entries.')
-    if (total !== null && count !== total) {
-      throw new Error('Entries changed while loading statistics. Please search again.')
-    }
+    const rowsOnPage = (data ?? []) as T[]
+    rows.push(...rowsOnPage)
+    if (rowsOnPage.length < PAGE_SIZE) return rows
+  }
+}
 
-    total = count
-    entries.push(...data)
-    offset += data.length
-    if (data.length === 0 && offset < total) {
-      throw new Error('Could not load all matching entries. Please search again.')
-    }
-  } while (offset < total)
-
+// Entries whose assignment matches the search, grouped by assignment name, with the students
+// who have one. Every query goes through an rpc: read_entries, read_students, read_semesters.
+async function loadAssignments(searchTerm: string, signal: AbortSignal): Promise<AssignmentData> {
+  const entries = await readAll<EntryRow>((from, to) =>
+    supabase.rpc('read_entries', { p_assignment: searchTerm }).range(from, to).abortSignal(signal),
+  )
   if (entries.length === 0) return { assignments: [], semesters: [] }
 
+  // Only the students these entries are about (read_students with p_ids), not every student.
   const studentIds = [...new Set(entries.map((entry) => entry.student_id))]
-  const students = new Map<number, Student>()
+  const [studentRows, semesterResult] = await Promise.all([
+    readAll<Student>((from, to) => supabase.rpc('read_students', { p_ids: studentIds }).range(from, to).abortSignal(signal)),
+    supabase.rpc('read_semesters').abortSignal(signal),
+  ])
+  if (semesterResult.error) throw new Error(semesterResult.error.message)
 
-  for (let i = 0; i < studentIds.length; i += LOOKUP_SIZE) {
-    const ids = studentIds.slice(i, i + LOOKUP_SIZE)
-    const { data, error } = await supabase
-      .from('student')
-      .select('id, full_name, net_id, semester_id')
-      .in('id', ids)
-      .abortSignal(signal)
-
-    if (error) throw new Error(error.message)
-    if (!data || data.length !== ids.length) {
-      throw new Error('Could not load every student needed for these statistics.')
-    }
-    for (const student of data) students.set(student.id, student)
-  }
-
-  const semesters: Semester[] = []
-  offset = 0
-  total = null
-  do {
-    const { data, count, error } = await supabase
-      .from('semester')
-      .select('id, name', { count: 'exact' })
-      .order('id', { ascending: false })
-      .range(offset, offset + PAGE_SIZE - 1)
-      .abortSignal(signal)
-
-    if (error) throw new Error(error.message)
-    if (!data || count === null) throw new Error('Could not determine the number of semesters.')
-    if (total !== null && count !== total) {
-      throw new Error('Semesters changed while loading statistics. Please search again.')
-    }
-    total = count
-    semesters.push(...data)
-    offset += data.length
-    if (data.length === 0 && offset < total) {
-      throw new Error('Could not load all semesters. Please search again.')
-    }
-  } while (offset < total)
+  const students = new Map(studentRows.map((student) => [student.id, student]))
+  const semesters = (semesterResult.data ?? []) as Semester[]
 
   const semesterIds = new Set(semesters.map((semester) => semester.id))
-  if ([...students.values()].some((student) => !semesterIds.has(student.semester_id))) {
-    throw new Error('Could not load every semester needed for these statistics.')
+  const needed = new Set(entries.map((entry) => entry.student_id))
+  for (const id of needed) {
+    const student = students.get(id)
+    if (!student) throw new Error('Could not find a student needed for these statistics.')
+    if (!semesterIds.has(student.semester_id)) throw new Error('Could not load every semester needed for these statistics.')
   }
 
   const groups = new Map<string, { name: string; students: Map<number, Student> }>()
@@ -131,28 +99,26 @@ async function loadAssignments(searchTerm: string, signal: AbortSignal): Promise
   }
 }
 
-function AssignmentDashboard({ assignment, semesters }: { assignment: Assignment; semesters: Semester[] }) {
-  const [semesterId, setSemesterId] = useState(() => (
-    semesters.find((semester) => assignment.students.some((student) => student.semester_id === semester.id))?.id
-  ))
-  const students = assignment.students.filter((student) => student.semester_id === semesterId)
+// semesterId is the home page's semester setting (null = All semesters).
+function AssignmentDashboard({
+  assignment,
+  semesters,
+  semesterId,
+}: {
+  assignment: Assignment
+  semesters: Semester[]
+  semesterId: number | null
+}) {
+  const semesterNames = new Map(semesters.map((semester) => [semester.id, semester.name]))
+  const students = semesterId === null
+    ? assignment.students
+    : assignment.students.filter((student) => student.semester_id === semesterId)
 
   return (
     <article className="assignment-dashboard">
       <header className="assignment-dashboard-header">
         <h4>{assignment.name}</h4>
-        <label className="field assignment-semester">
-          <span>Semester</span>
-          <select
-            aria-label={`Semester for ${assignment.name}`}
-            value={semesterId ?? ''}
-            onChange={(event) => setSemesterId(Number(event.target.value))}
-          >
-            {semesters.map((semester) => (
-              <option key={semester.id} value={semester.id}>{semester.name}</option>
-            ))}
-          </select>
-        </label>
+        <span className="muted">{semesterId === null ? 'All semesters' : (semesterNames.get(semesterId) ?? `Semester #${semesterId}`)}</span>
       </header>
 
       <div className="assignment-metrics">
@@ -174,13 +140,13 @@ function AssignmentDashboard({ assignment, semesters }: { assignment: Assignment
       <section className="assignment-students">
         <h5>Students with recorded entries</h5>
         {students.length === 0 ? (
-          <p className="muted">No students have recorded entries for this assignment in this semester.</p>
+          <p className="muted">No students have recorded entries for this assignment{semesterId === null ? '' : ' in this semester'}.</p>
         ) : (
           <ul>
             {students.map((student) => (
               <li key={student.id}>
                 <strong>{student.full_name}</strong>
-                <span>{student.net_id}</span>
+                <span>{student.net_id}{semesterId === null ? ` · ${semesterNames.get(student.semester_id) ?? `Semester #${student.semester_id}`}` : ''}</span>
               </li>
             ))}
           </ul>
@@ -190,7 +156,7 @@ function AssignmentDashboard({ assignment, semesters }: { assignment: Assignment
   )
 }
 
-export default function AssignmentStats({ searchTerm }: { searchTerm: string }) {
+export default function AssignmentStats({ searchTerm, semesterId }: { searchTerm: string; semesterId: number | null }) {
   const [result, setResult] = useState<AssignmentData | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -223,7 +189,7 @@ export default function AssignmentStats({ searchTerm }: { searchTerm: string }) 
         <p className="muted">No matching AI-use entries found.</p>
       ) : (
         result.assignments.map((assignment) => (
-          <AssignmentDashboard key={assignment.key} assignment={assignment} semesters={result.semesters} />
+          <AssignmentDashboard key={assignment.key} assignment={assignment} semesters={result.semesters} semesterId={semesterId} />
         ))
       )}
     </section>

@@ -80,13 +80,8 @@ export default function EntryPicker({ needsEntry, onSelect }: Props) {
     if (!id || !needsEntry) return
 
     setBusy(true)
-    const { data, error: entriesError } = await supabase
-      .from('entry')
-      .select('id, assignment, date')
-      .eq('student_id', Number(id))
-      .order('date', { ascending: false })
-      .order('id', { ascending: false })
-      .limit(ENTRY_LIMIT + 1)
+    // Already newest first; keep the latest ENTRY_LIMIT and note if there were more.
+    const { data, error: entriesError } = await supabase.rpc('read_entries', { p_student_id: Number(id) })
 
     setBusy(false)
     if (entriesError) {

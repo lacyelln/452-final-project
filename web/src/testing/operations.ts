@@ -26,6 +26,8 @@ const rawOperations: Operation[] = [
     group: 'Students',
     fn: 'read_students',
     params: [
+      { name: 'p_id', type: 'number', optional: true },
+      { name: 'p_ids', type: 'number[]', optional: true },
       { name: 'p_semester_id', type: 'number', optional: true },
       { name: 'p_full_name', type: 'text', optional: true },
       { name: 'p_lecture_section', type: 'number', optional: true },
@@ -35,10 +37,16 @@ const rawOperations: Operation[] = [
     ],
   },
   {
-    label: 'Read all AI entries for one student',
+    label: 'Read entries (filter by any of these)',
     group: 'Entries',
-    fn: 'read_entries_for_student',
-    params: [{ name: 'p_student_id', type: 'number' }],
+    fn: 'read_entries',
+    params: [
+      { name: 'p_id', type: 'number', optional: true },
+      { name: 'p_student_id', type: 'number', optional: true },
+      { name: 'p_semester_id', type: 'number', optional: true },
+      { name: 'p_assignment', type: 'text', optional: true },
+      { name: 'p_entered_by', type: 'number', optional: true },
+    ],
   },
 
   {

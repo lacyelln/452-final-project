@@ -1,133 +1,69 @@
-import { useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { externalUrl, formatDate } from '../lib/format'
+import type { History } from '../lib/studentHistory'
 
-interface HistoryEntry {
-  id: number
-  student_id: number
-  assignment: string
-  date: string
-  notes: string | null
-  submission_link: string
-}
-
-interface HistoryAction {
-  id: number
-  student_id: number
-  description: string
-  date: string
-}
-
-interface History {
-  entries: HistoryEntry[]
-  entryCount: number
-  actions: HistoryAction[]
-  actionCount: number
-  semesterByStudent: Map<number, string>
-}
-
-const HISTORY_LIMIT = 50
-
-export default function StudentHistory({ netId }: { netId: string }) {
-  const [history, setHistory] = useState<History | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let active = true
-
-    async function loadHistory() {
-      setHistory(null)
-      setError(null)
-
-      try {
-        // Every semester's row for this net ID (read_students with only p_net_id).
-        const studentsResult = await supabase.rpc('read_students', { p_net_id: netId })
-        if (studentsResult.error) throw new Error(studentsResult.error.message)
-        const students = (studentsResult.data ?? []) as { id: number; semester_id: number }[]
-        if (students.length === 0) throw new Error('No student records found for this Net ID.')
-
-        // Semester names, plus each of those rows' entries and actions.
-        const [semesterResult, entryResults, actionResults] = await Promise.all([
-          supabase.rpc('read_semesters'),
-          Promise.all(students.map((student) => supabase.rpc('read_entries_for_student', { p_student_id: student.id }))),
-          Promise.all(students.map((student) => supabase.rpc('read_actions_for_student', { p_student_id: student.id }))),
-        ])
-
-        if (semesterResult.error) throw new Error(semesterResult.error.message)
-        for (const result of [...entryResults, ...actionResults]) {
-          if (result.error) throw new Error(result.error.message)
-        }
-
-        const newestFirst = (a: { date: string; id: number }, b: { date: string; id: number }) =>
-          b.date.localeCompare(a.date) || b.id - a.id
-        const allEntries = entryResults.flatMap((result) => (result.data ?? []) as HistoryEntry[]).sort(newestFirst)
-        const allActions = actionResults.flatMap((result) => (result.data ?? []) as HistoryAction[]).sort(newestFirst)
-
-        const semesterNames = new Map(
-          ((semesterResult.data ?? []) as { id: number; name: string }[]).map((semester) => [semester.id, semester.name]),
-        )
-        const semesterByStudent = new Map(students.map((student) => [
-          student.id,
-          semesterNames.get(student.semester_id) ?? `Semester #${student.semester_id}`,
-        ]))
-
-        if (active) {
-          setHistory({
-            entries: allEntries.slice(0, HISTORY_LIMIT),
-            entryCount: allEntries.length,
-            actions: allActions.slice(0, HISTORY_LIMIT),
-            actionCount: allActions.length,
-            semesterByStudent,
-          })
-        }
-      } catch (loadError) {
-        if (active) setError(loadError instanceof Error ? loadError.message : 'Unable to load history.')
-      }
-    }
-
-    void loadHistory()
-    return () => { active = false }
-  }, [netId])
-
-  if (error) return <p className="error" role="alert">Could not load stats and history: {error}</p>
-  if (!history) return <p className="muted" role="status">Loading stats and history...</p>
+// The loaded entries and actions for one student (loading is done by the card that shows this).
+// showSemester: label each item with its semester (only wanted when All semesters is selected).
+export default function StudentHistory({ history, showSemester }: { history: History; showSemester: boolean }) {
+  const when = (date: string, studentId: number) =>
+    showSemester ? `${formatDate(date)} · ${history.semesterByStudent.get(studentId)}` : formatDate(date)
 
   return (
     <div className="student-history">
-      <p className="muted">All semesters for {netId}</p>
-      <div className="history-stats">
-        <span><strong>{history.entryCount}</strong> AI-use {history.entryCount === 1 ? 'entry' : 'entries'}</span>
-        <span><strong>{history.actionCount}</strong> {history.actionCount === 1 ? 'action' : 'actions'}</span>
-      </div>
-
       <section>
-        <h4>AI-use entries</h4>
+        <h4>AI-use entries ({history.entryCount})</h4>
         {history.entryCount > history.entries.length && (
           <p className="muted">Showing the latest {history.entries.length} of {history.entryCount} entries.</p>
         )}
-        {history.entries.length === 0 ? <p className="muted">No AI-use entries recorded.</p> : (
+        {history.entries.length === 0 ? (
+          <p className="muted">No entries to display</p>
+        ) : (
           <ul className="history-list">
-            {history.entries.map((entry) => (
-              <li key={entry.id}>
-                <strong>{entry.assignment}</strong>
-                <span>{entry.date} · {history.semesterByStudent.get(entry.student_id)}</span>
-                {entry.notes && <p>{entry.notes}</p>}
-                <p>Submission: {entry.submission_link}</p>
-              </li>
-            ))}
+            {history.entries.map((entry) => {
+              const url = externalUrl(entry.submission_link)
+              return (
+                <li key={entry.id}>
+                  <div className="history-card-top">
+                    <strong>{entry.assignment}</strong>
+                    {url && (
+                      <a
+                        className="entry-link"
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Open the submission for ${entry.assignment} in a new tab`}
+                        title={url}
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                          <polyline points="15 3 21 3 21 9" />
+                          <line x1="10" y1="14" x2="21" y2="3" />
+                        </svg>
+                      </a>
+                    )}
+                  </div>
+                  <span>{when(entry.date, entry.student_id)}</span>
+                  {entry.notes && <p>{entry.notes}</p>}
+                  {/* a link that isn't a usable web address is shown as plain text instead of an icon */}
+                  {!url && entry.submission_link.trim() && <p>Submission: {entry.submission_link}</p>}
+                </li>
+              )
+            })}
           </ul>
         )}
       </section>
 
       <section>
-        <h4>Actions</h4>
+        <h4>Actions ({history.actionCount})</h4>
         {history.actionCount > history.actions.length && (
           <p className="muted">Showing the latest {history.actions.length} of {history.actionCount} actions.</p>
         )}
-        {history.actions.length === 0 ? <p className="muted">No actions recorded.</p> : (
+        {history.actions.length === 0 ? (
+          <p className="muted">No actions to display</p>
+        ) : (
           <ul className="history-list">
             {history.actions.map((action) => (
               <li key={action.id}>
-                <span>{action.date} · {history.semesterByStudent.get(action.student_id)}</span>
+                <span>{when(action.date, action.student_id)}</span>
                 <p>{action.description}</p>
               </li>
             ))}
