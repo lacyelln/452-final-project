@@ -187,7 +187,7 @@ body {
 /* Everything about the student on one line (wraps on narrow screens): bold bigger name, then the details */
 .student-result-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.6rem; line-height: 1.4; min-width: 0; }
 .student-result-info strong { font-size: inherit; } /* same size as the rest, just bold */
-.student-result-info span::before { content: '·'; margin-right: 0.6rem; }
+.student-result-info > span::before { content: '·'; margin-right: 0.6rem; }
 .student-result-info .student-netid::before { content: none; } /* (net id: ...) follows the name directly */
 /* Stats / history toggle and its expanded panel: squarer than the rounded buttons elsewhere */
 .history-toggle {
@@ -221,7 +221,10 @@ body {
 .history-reveal { display: grid; animation: reveal 0.3s ease-out; }
 .history-reveal-inner { min-height: 0; overflow: hidden; }
 @keyframes reveal { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .history-reveal, .spinner { animation-duration: 0.01ms; } }
+/* Closing plays the same thing backwards, then the panel is removed */
+.history-reveal.closing { animation: collapse 0.3s ease-in forwards; }
+@keyframes collapse { from { grid-template-rows: 1fr; opacity: 1; } to { grid-template-rows: 0fr; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .history-reveal, .history-reveal.closing, .spinner { animation-duration: 0.01ms; } }
 .history-panel { margin-top: 0.75rem; border: 1px solid var(--border); border-radius: 3px; background: var(--bg); padding: 0.25rem 1rem 1rem; }
 .history-panel .student-history { margin-top: 0; padding-top: 0.75rem; border-top: 0; }
 .history-panel .history-list li { border-radius: 3px; background: #fff; border: 1px solid var(--border); }
@@ -406,6 +409,7 @@ select:focus { outline: none; border-color: var(--byu-royal); box-shadow: 0 0 0 
   padding: 0.3rem;
   list-style: none;
   background: #fff;
+  color: var(--text); /* don't inherit white from the navy header */
   border: 2px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 10px 24px rgba(0, 46, 93, 0.18);
@@ -451,3 +455,30 @@ select:focus { outline: none; border-color: var(--byu-royal); box-shadow: 0 0 0 
 .entry-link:hover { background: var(--notice-bg); }
 .entry-link:focus-visible { outline: 2px solid var(--byu-royal); outline-offset: 1px; }
 .entry-link svg { width: 1.1rem; height: 1.1rem; }
+
+/* Lecture / lab labels: hover or focus to see the staff for that section */
+.section-chip { cursor: default; }
+/* the underline sits on the text only (the separator dot is outside this element) */
+.section-label { position: relative; border-bottom: 1px dotted var(--muted); }
+.section-chip:focus-visible { outline: 2px solid var(--byu-royal); outline-offset: 2px; }
+.section-chip .section-tip {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.4rem);
+  left: 0;
+  width: max-content;
+  max-width: 18rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: 4px;
+  background: var(--byu-navy);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.35;
+  box-shadow: 0 4px 12px rgba(0, 46, 93, 0.25);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+.section-chip:hover .section-tip, .section-chip:focus-visible .section-tip { opacity: 1; visibility: visible; }

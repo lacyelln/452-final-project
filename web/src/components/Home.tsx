@@ -55,30 +55,85 @@ async function fetchStudents(
 	return { students: sortStudents([...students.values()]), error: null };
 }
 
+interface StaffRow {
+	first_name: string;
+	last_name: string;
+	sections: number[] | null;
+}
+
+// A temporary lookup built each time the list loads: section number -> the active staff who have
+// that section (read_staff, already ordered by name). Lab and lecture numbers never overlap, so
+// one table covers both. If staff can't be loaded the table is just empty and the tooltips say so.
+async function fetchSectionStaff(): Promise<Map<number, string[]>> {
+	const table = new Map<number, string[]>();
+	const { data, error } = await supabase.rpc("read_staff", { p_active: true });
+	if (error) return table;
+	for (const staff of (data ?? []) as StaffRow[]) {
+		const name = `${staff.first_name} ${staff.last_name}`;
+		for (const section of staff.sections ?? []) {
+			table.set(section, [...(table.get(section) ?? []), name]);
+		}
+	}
+	return table;
+}
+
+const staffList = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
+
+// "Lecture 11" / "Lab 8"; hovering (or focusing) it lists that section's staff: "Jane Doe and John Smith".
+function SectionLabel({ label, section, staff }: { label: string; section: number; staff: string[] | undefined }) {
+	const names = staff && staff.length > 0 ? staffList.format(staff) : "No staff assigned";
+	return (
+		<span className="section-chip" tabIndex={0} aria-label={`${label} ${section}: ${names}`}>
+			<span className="section-label">
+				{label} {section}
+				<span className="section-tip" aria-hidden="true">
+					{names}
+				</span>
+			</span>
+		</span>
+	);
+}
+
 function StudentSearchResult({
 	student,
 	semesterName,
 	showSemester,
 	semesterId,
+	sectionStaff,
 }: {
 	student: StudentResult;
 	semesterName: string;
 	showSemester: boolean; // only when All semesters is selected; otherwise the navbar already says which
 	semesterId: number | null; // the page's semester setting, which the history follows
+	sectionStaff: Map<number, string[]>;
 }) {
 	const [open, setOpen] = useState(false);
+	const [closing, setClosing] = useState(false); // the collapse animation is playing
 	const [loading, setLoading] = useState(false);
 	const [history, setHistory] = useState<History | null>(null);
 	const [historyError, setHistoryError] = useState<string | null>(null);
 	const panelId = `student-history-${student.id}`;
 	const details = [showSemester && semesterName, student.online && "Online"].filter(Boolean).join(" · ");
 
-	// Opening fetches first (spinner in the button), then the panel drops in. Closing just hides it.
+	// Once the collapse animation has played, actually remove the panel.
+	function finishClosing() {
+		setOpen(false);
+		setClosing(false);
+		setHistory(null);
+		setHistoryError(null);
+	}
+
+	// Safety net in case the animation-end event never fires (for example if animations are off).
+	useEffect(() => {
+		if (!closing) return;
+		const timer = window.setTimeout(finishClosing, 600);
+		return () => window.clearTimeout(timer);
+	}, [closing]);
+
+	// Opening fetches first (spinner in the button), then the panel drops in. Closing plays that in reverse.
 	async function toggle() {
 		if (open) {
-			setOpen(false);
-			setHistory(null);
-			setHistoryError(null);
+			setClosing(true);
 			return;
 		}
 		setLoading(true);
@@ -99,9 +154,12 @@ function StudentSearchResult({
 				<div className="student-result-info">
 					<strong>{student.full_name}</strong>
 					<span className="student-netid">(netId: {student.net_id})</span>
-					<span>
-						Lecture {student.lecture_section} · Lab {student.lab_section}
-					</span>
+					<SectionLabel
+						label="Lecture"
+						section={student.lecture_section}
+						staff={sectionStaff.get(student.lecture_section)}
+					/>
+					<SectionLabel label="Lab" section={student.lab_section} staff={sectionStaff.get(student.lab_section)} />
 					{details && <span>{details}</span>}
 				</div>
 				<button
@@ -111,14 +169,20 @@ function StudentSearchResult({
 					aria-controls={open ? panelId : undefined}
 					aria-busy={loading}
 					aria-label={`See more about ${student.full_name}, ${student.net_id}`}
-					disabled={loading}
+					disabled={loading || closing}
 					onClick={toggle}
 				>
 					See more {loading ? <span className="spinner" aria-hidden="true" /> : open ? "▴" : "▾"}
 				</button>
 			</div>
 			{open && (
-				<div id={panelId} className="history-reveal">
+				<div
+					id={panelId}
+					className={closing ? "history-reveal closing" : "history-reveal"}
+					onAnimationEnd={(event) => {
+						if (closing && event.target === event.currentTarget) finishClosing();
+					}}
+				>
 					<div className="history-reveal-inner">
 						<div className="history-panel">
 							{history ? (
@@ -142,6 +206,7 @@ interface Loaded {
 	semesterId: number | null;
 	students: StudentResult[];
 	error: string | null;
+	sectionStaff: Map<number, string[]>;
 }
 
 export default function Home({ semesters, semesterId }: { semesters: Semester[]; semesterId: number | null }) {
@@ -159,8 +224,8 @@ export default function Home({ semesters, semesterId }: { semesters: Semester[];
 	useEffect(() => {
 		if (mode !== "students") return;
 		let cancelled = false;
-		fetchStudents(studentTerm, semesterId).then((result) => {
-			if (!cancelled) setLoaded({ key: requestKey, term: studentTerm, semesterId, ...result });
+		Promise.all([fetchStudents(studentTerm, semesterId), fetchSectionStaff()]).then(([result, sectionStaff]) => {
+			if (!cancelled) setLoaded({ key: requestKey, term: studentTerm, semesterId, ...result, sectionStaff });
 		});
 		return () => {
 			cancelled = true;
@@ -283,6 +348,7 @@ export default function Home({ semesters, semesterId }: { semesters: Semester[];
 									semesterName={nameOf(student.semester_id)}
 									showSemester={loaded.semesterId === null}
 									semesterId={semesterId}
+									sectionStaff={loaded.sectionStaff}
 								/>
 							))}
 						</ul>
