@@ -92,6 +92,12 @@ const rawOperations: Operation[] = [
   { label: 'Delete semester', group: 'Semesters', fn: 'delete_semester', params: [{ name: 'p_id', type: 'number' }] },
 
   {
+    label: 'Read all actions for one student',
+    group: 'Actions',
+    fn: 'read_actions_for_student',
+    params: [{ name: 'p_student_id', type: 'number' }],
+  },
+  {
     label: 'Create student action',
     group: 'Actions',
     fn: 'create_action',
