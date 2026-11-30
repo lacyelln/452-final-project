@@ -147,6 +147,18 @@ const rawOperations: Operation[] = [
   { label: 'Delete AI entry', group: 'Entries', fn: 'delete_entry', params: [{ name: 'p_id', type: 'number' }] },
 
   {
+    label: 'Read staff (filter by any of these)',
+    group: 'Staff',
+    fn: 'read_staff',
+    params: [
+      { name: 'p_id', type: 'number', optional: true },
+      { name: 'p_name', type: 'text', optional: true },
+      { name: 'p_email', type: 'text', optional: true },
+      { name: 'p_section', type: 'number', optional: true },
+      { name: 'p_active', type: 'boolean', optional: true },
+    ],
+  },
+  {
     label: 'Create staff member',
     group: 'Staff',
     fn: 'create_staff',
