@@ -39,47 +39,32 @@ export default function StudentHistory({ netId }: { netId: string }) {
       setError(null)
 
       try {
-        const { data: students, count: studentCount, error: studentsError } = await supabase
-          .from('student')
-          .select('id, semester_id', { count: 'exact' })
-          .eq('net_id', netId)
-          .order('id')
-
-        if (studentsError) throw new Error(studentsError.message)
-        if (!students || studentCount === null || students.length !== studentCount) {
-          throw new Error('Could not load all semester records for this student.')
-        }
+        // Every semester's row for this net ID (read_students with only p_net_id).
+        const studentsResult = await supabase.rpc('read_students', { p_net_id: netId })
+        if (studentsResult.error) throw new Error(studentsResult.error.message)
+        const students = (studentsResult.data ?? []) as { id: number; semester_id: number }[]
         if (students.length === 0) throw new Error('No student records found for this Net ID.')
 
-        const studentIds = students.map((student) => student.id)
-        const semesterIds = [...new Set(students.map((student) => student.semester_id))]
-        const [semesterResult, entryResult, actionResult] = await Promise.all([
-          supabase.from('semester').select('id, name').in('id', semesterIds),
-          supabase
-            .from('entry')
-            .select('id, student_id, assignment, date, notes, submission_link', { count: 'exact' })
-            .in('student_id', studentIds)
-            .order('date', { ascending: false })
-            .order('id', { ascending: false })
-            .limit(HISTORY_LIMIT),
-          supabase
-            .from('action')
-            .select('id, student_id, description, date', { count: 'exact' })
-            .in('student_id', studentIds)
-            .order('date', { ascending: false })
-            .order('id', { ascending: false })
-            .limit(HISTORY_LIMIT),
+        // Semester names, plus each of those rows' entries and actions.
+        const [semesterResult, entryResults, actionResults] = await Promise.all([
+          supabase.rpc('read_semesters'),
+          Promise.all(students.map((student) => supabase.rpc('read_entries_for_student', { p_student_id: student.id }))),
+          Promise.all(students.map((student) => supabase.rpc('read_actions_for_student', { p_student_id: student.id }))),
         ])
 
         if (semesterResult.error) throw new Error(semesterResult.error.message)
-        if (entryResult.error) throw new Error(entryResult.error.message)
-        if (actionResult.error) throw new Error(actionResult.error.message)
-        if (!semesterResult.data || !entryResult.data || entryResult.count === null ||
-            !actionResult.data || actionResult.count === null) {
-          throw new Error('Could not load complete history counts.')
+        for (const result of [...entryResults, ...actionResults]) {
+          if (result.error) throw new Error(result.error.message)
         }
 
-        const semesterNames = new Map(semesterResult.data.map((semester) => [semester.id, semester.name]))
+        const newestFirst = (a: { date: string; id: number }, b: { date: string; id: number }) =>
+          b.date.localeCompare(a.date) || b.id - a.id
+        const allEntries = entryResults.flatMap((result) => (result.data ?? []) as HistoryEntry[]).sort(newestFirst)
+        const allActions = actionResults.flatMap((result) => (result.data ?? []) as HistoryAction[]).sort(newestFirst)
+
+        const semesterNames = new Map(
+          ((semesterResult.data ?? []) as { id: number; name: string }[]).map((semester) => [semester.id, semester.name]),
+        )
         const semesterByStudent = new Map(students.map((student) => [
           student.id,
           semesterNames.get(student.semester_id) ?? `Semester #${student.semester_id}`,
@@ -87,10 +72,10 @@ export default function StudentHistory({ netId }: { netId: string }) {
 
         if (active) {
           setHistory({
-            entries: entryResult.data,
-            entryCount: entryResult.count,
-            actions: actionResult.data,
-            actionCount: actionResult.count,
+            entries: allEntries.slice(0, HISTORY_LIMIT),
+            entryCount: allEntries.length,
+            actions: allActions.slice(0, HISTORY_LIMIT),
+            actionCount: allActions.length,
             semesterByStudent,
           })
         }

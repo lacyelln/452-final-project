@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import AssignmentStats from './AssignmentStats'
-import StudentHistoryPage from './StudentHistoryPage'
+import StudentHistory from './StudentHistory'
 
 type SearchMode = 'students' | 'assignments'
 
@@ -17,7 +17,23 @@ interface StudentResult {
 
 const RESULT_LIMIT = 50
 
-function StudentSearchResult({ student, onOpenHistory }: { student: StudentResult; onOpenHistory: (id: number) => void }) {
+// Alphabetical by full name (ignoring case); the same name in several semesters lists the newest first.
+function sortStudents(students: StudentResult[]): StudentResult[] {
+  return [...students].sort(
+    (a, b) => a.full_name.localeCompare(b.full_name, undefined, { sensitivity: 'base' }) || b.semester_id - a.semester_id,
+  )
+}
+
+function StudentSearchResult({
+  student,
+  expanded,
+  onToggle,
+}: {
+  student: StudentResult
+  expanded: boolean
+  onToggle: (id: number) => void
+}) {
+  const panelId = `student-history-${student.id}`
   return (
     <li className="search-result">
       <div className="student-result-header">
@@ -25,56 +41,79 @@ function StudentSearchResult({ student, onOpenHistory }: { student: StudentResul
         <button
           type="button"
           className="btn btn-secondary btn-small"
+          aria-expanded={expanded}
+          aria-controls={expanded ? panelId : undefined}
           aria-label={`Stats and history for ${student.full_name}, ${student.net_id}`}
-          onClick={() => onOpenHistory(student.id)}
+          onClick={() => onToggle(student.id)}
         >
-          Stats / history
+          Stats / history {expanded ? '▴' : '▾'}
         </button>
       </div>
       <span>{student.net_id}</span>
       <span>Lecture {student.lecture_section} · Lab {student.lab_section}</span>
       <span>Semester #{student.semester_id}{student.online ? ' · Online' : ''}</span>
+      {expanded && (
+        <div id={panelId}>
+          <StudentHistory netId={student.net_id} />
+        </div>
+      )}
     </li>
   )
 }
 
 export default function Home() {
-  const [selectedStudentId, setSelectedStudentId] = useState(() => new URLSearchParams(window.location.search).get('student'))
+  const [openIds, setOpenIds] = useState<Set<number>>(new Set()) // students whose stats/history is expanded
   const [mode, setMode] = useState<SearchMode>('students')
   const [query, setQuery] = useState('')
   const [studentResults, setStudentResults] = useState<StudentResult[]>([])
   const [searchedAssignment, setSearchedAssignment] = useState('')
   const [assignmentSearchVersion, setAssignmentSearchVersion] = useState(0)
   const [hasSearched, setHasSearched] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const [listing, setListing] = useState<'all' | 'search'>('all') // whether the list is every student or a search
+  const [busy, setBusy] = useState(true) // true until the first full list has loaded
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    function syncLocation() {
-      setSelectedStudentId(new URLSearchParams(window.location.search).get('student'))
+  // Shows the result of read_students with no filters (every student, alphabetically).
+  function showAllStudents(data: unknown, rpcError: { message: string } | null) {
+    if (rpcError) {
+      setError(rpcError.message)
+      setStudentResults([])
+      setHasSearched(false)
+    } else {
+      setStudentResults(sortStudents((data ?? []) as StudentResult[]))
+      setListing('all')
+      setHasSearched(true)
     }
-
-    window.addEventListener('popstate', syncLocation)
-    return () => window.removeEventListener('popstate', syncLocation)
-  }, [])
-
-  function openHistory(id: number) {
-    const url = new URL(window.location.href)
-    url.searchParams.set('student', String(id))
-    window.history.pushState({ studentHistory: true }, '', url)
-    setSelectedStudentId(String(id))
-    window.scrollTo(0, 0)
+    setBusy(false)
   }
 
-  function backToSearch() {
-    if (window.history.state?.studentHistory) {
-      window.history.back()
-    } else {
-      const url = new URL(window.location.href)
-      url.searchParams.delete('student')
-      window.history.replaceState(window.history.state, '', url)
-      setSelectedStudentId(null)
+  // Reload the full list (used when switching back to Students or searching with an empty box).
+  async function loadAllStudents() {
+    setBusy(true)
+    setError(null)
+    setSearchedAssignment('')
+    const { data, error: rpcError } = await supabase.rpc('read_students')
+    showAllStudents(data, rpcError)
+  }
+
+  // Show all students as soon as the page opens.
+  useEffect(() => {
+    let cancelled = false
+    supabase.rpc('read_students').then(({ data, error: rpcError }) => {
+      if (!cancelled) showAllStudents(data, rpcError)
+    })
+    return () => {
+      cancelled = true
     }
+  }, [])
+
+  function toggleHistory(id: number) {
+    setOpenIds((previous) => {
+      const next = new Set(previous)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
   }
 
   function changeMode(nextMode: SearchMode) {
@@ -83,13 +122,19 @@ export default function Home() {
     setSearchedAssignment('')
     setHasSearched(false)
     setError(null)
+    setQuery('')
+    if (nextMode === 'students') loadAllStudents()
   }
 
   async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const searchTerm = query.trim()
+    if (!searchTerm && mode === 'students') {
+      await loadAllStudents()
+      return
+    }
     if (!searchTerm) {
-      setError('Enter a name, Net ID, or assignment to search.')
+      setError('Enter an assignment to search.')
       setHasSearched(false)
       setStudentResults([])
       setSearchedAssignment('')
@@ -116,7 +161,8 @@ export default function Home() {
         for (const student of [...(nameSearch.data ?? []), ...(netIdSearch.data ?? [])]) {
           students.set(student.id, student)
         }
-        setStudentResults([...students.values()])
+        setStudentResults(sortStudents([...students.values()]))
+        setListing('search')
       } else {
         setSearchedAssignment(searchTerm)
         setAssignmentSearchVersion((version) => version + 1)
@@ -131,10 +177,6 @@ export default function Home() {
   }
 
   const resultCount = studentResults.length
-
-  if (selectedStudentId !== null) {
-    return <StudentHistoryPage key={selectedStudentId} studentId={selectedStudentId} onBack={backToSearch} />
-  }
 
   return (
     <div className="home">
@@ -176,7 +218,7 @@ export default function Home() {
           placeholder={mode === 'students' ? 'Student name or Net ID' : 'Assignment name'}
           maxLength={100}
           disabled={busy}
-          required
+          required={mode === 'assignments'}
         />
         <button className="btn home-search-button" type="submit" disabled={busy}>
           {busy ? 'Searching...' : 'Search'}
@@ -194,15 +236,22 @@ export default function Home() {
           <h3>
             {resultCount === 0
               ? 'No results found'
-              : resultCount === RESULT_LIMIT
-                ? `Showing up to ${RESULT_LIMIT} results`
-                : `${resultCount} result${resultCount === 1 ? '' : 's'}`}
+              : listing === 'all'
+                ? `All students (${resultCount})`
+                : resultCount === RESULT_LIMIT
+                  ? `Showing up to ${RESULT_LIMIT} results`
+                  : `${resultCount} result${resultCount === 1 ? '' : 's'}`}
           </h3>
 
           {mode === 'students' && studentResults.length > 0 && (
             <ul className="result-list">
               {studentResults.map((student) => (
-                <StudentSearchResult key={student.id} student={student} onOpenHistory={openHistory} />
+                <StudentSearchResult
+                  key={student.id}
+                  student={student}
+                  expanded={openIds.has(student.id)}
+                  onToggle={toggleHistory}
+                />
               ))}
             </ul>
           )}
