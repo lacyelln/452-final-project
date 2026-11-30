@@ -44,8 +44,6 @@ export default function EntryCard({ assignment, date, semester, submissionLink, 
       )}
       <span>Written by: {author}</span>
       {notes && <p>{notes}</p>}
-      {/* a link that isn't a usable web address is shown as plain text instead of an icon */}
-      {!url && submissionLink.trim() && <p>Submission: {submissionLink}</p>}
     </li>
   )
 }
