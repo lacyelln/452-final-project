@@ -12,10 +12,12 @@
 | 11/27 | Lacy | Began adjusting UI and developing the Home page | 2 |
 | 11/27 | Lacy | Adjusted create, update and delete Ai entries to be based off of name instead of id | 1 |
 | 11/27 | Lacy | Created an intial set up of the assignments and students tab on the home page | 1
+| 11/27 | Lacy, Jack | Got reoriented after changes, talked about next steps and divvied up tasks | 1 |
+| 11/27 | Lacy | Redid and undid work after meeting. Implemented and added new button for ai entry, action and stats, got those connected and working with all data and UI | 3 |
 
 **Totals**
 
 - Jack: 14 hours
-- Lacy: 5 hour
-- Together: 1
+- Lacy: 8 hour
+- Together: 2
 - **Everyone: 15 hours**
