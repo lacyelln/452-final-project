@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { Semester } from "../lib/semester";
 import { supabase } from "../lib/supabase";
 import AssignmentEntries from "./AssignmentEntries";
+import DraftPage, { type DraftPageName } from "./DraftPage";
 import HoverTip from "./HoverTip";
 import { loadStudentHistory, type History } from "../lib/studentHistory";
 import StudentHistory from "./StudentHistory";
@@ -202,6 +203,7 @@ interface Loaded {
 }
 
 export default function Home({ semesters, semesterId }: { semesters: Semester[]; semesterId: number | null }) {
+	const [draftPage, setDraftPage] = useState<DraftPageName | null>(null);
 	const [mode, setMode] = useState<SearchMode>("students");
 	const [query, setQuery] = useState("");
 	const [studentTerm, setStudentTerm] = useState(""); // the submitted student search ('' = everyone)
@@ -258,8 +260,19 @@ export default function Home({ semesters, semesterId }: { semesters: Semester[];
 	const students = loaded?.error ? [] : (loaded?.students ?? []);
 	const resultCount = students.length;
 
+	if (draftPage !== null) {
+		return <DraftPage page={draftPage} semesters={semesters} semesterId={semesterId} onBack={() => setDraftPage(null)} />;
+	}
+
 	return (
 		<div className="home">
+			<div className="home-actions">
+				<div className="home-action-buttons" role="group" aria-label="Tools">
+					<button type="button" className="btn btn-secondary" onClick={() => setDraftPage("entry")}>Add AI Entry</button>
+					<button type="button" className="btn btn-secondary" onClick={() => setDraftPage("action")}>Add Action</button>
+					<button type="button" className="btn btn-secondary" onClick={() => setDraftPage("stats")}>Stats</button>
+				</div>
+			</div>
 			<header className="home-intro">
 				<h2>Find a student or assignment</h2>
 			</header>
