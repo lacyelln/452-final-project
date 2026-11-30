@@ -4,6 +4,7 @@ import { loadSavedSemester, saveSemester, type Semester } from '../lib/semester'
 import { supabase } from '../lib/supabase'
 import Home from './Home'
 import SemesterPicker from './SemesterPicker'
+import SettingsModal from './SettingsModal'
 import Testing from './Testing'
 
 // The Testing tab (a tool for trying the rpc functions) is hidden for now.
@@ -19,8 +20,11 @@ export default function Authenticated() {
   const [semesters, setSemesters] = useState<Semester[] | null>(null) // null until loaded
   const [semesterId, setSemesterId] = useState<number | null>(loadSavedSemester) // null = All semesters
   const [semesterError, setSemesterError] = useState<string | null>(null)
+  const [semesterVersion, setSemesterVersion] = useState(0) // bump to reload the semester list
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
-  // Load the semesters once, and drop the remembered choice if that semester no longer exists.
+  // Load the semesters (again whenever settings changes them), and drop the remembered choice
+  // if that semester no longer exists.
   useEffect(() => {
     let cancelled = false
     supabase.rpc('read_semesters').then(({ data, error }) => {
@@ -36,7 +40,7 @@ export default function Authenticated() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [semesterVersion])
 
   function chooseSemester(id: number | null) {
     setSemesterId(id)
@@ -58,6 +62,12 @@ export default function Authenticated() {
           </div>
           <div className="site-account">
             <span>Signed in as <strong>{session?.user.email}</strong></span>
+            <button type="button" className="icon-button" aria-label="Settings" title="Settings" onClick={() => setSettingsOpen(true)}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+            </button>
             <button className="btn btn-secondary btn-small" onClick={signOut}>Sign out</button>
           </div>
         </div>
@@ -82,6 +92,13 @@ export default function Authenticated() {
           )}
         </section>
       </main>
+
+      {settingsOpen && (
+        <SettingsModal
+          onClose={() => setSettingsOpen(false)}
+          onSemestersChanged={() => setSemesterVersion((version) => version + 1)}
+        />
+      )}
     </>
   )
 }
