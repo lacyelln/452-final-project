@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Semester } from "../lib/semester";
 import { supabase } from "../lib/supabase";
-import AssignmentStats from "./AssignmentStats";
+import AssignmentEntries from "./AssignmentEntries";
+import HoverTip from "./HoverTip";
 import { loadStudentHistory, type History } from "../lib/studentHistory";
 import StudentHistory from "./StudentHistory";
 
@@ -82,16 +83,7 @@ const staffList = new Intl.ListFormat("en", { style: "long", type: "conjunction"
 // "Lecture 11" / "Lab 8"; hovering (or focusing) it lists that section's staff: "Jane Doe and John Smith".
 function SectionLabel({ label, section, staff }: { label: string; section: number; staff: string[] | undefined }) {
 	const names = staff && staff.length > 0 ? staffList.format(staff) : "No staff assigned";
-	return (
-		<span className="section-chip" tabIndex={0} aria-label={`${label} ${section}: ${names}`}>
-			<span className="section-label">
-				{label} {section}
-				<span className="section-tip" aria-hidden="true">
-					{names}
-				</span>
-			</span>
-		</span>
-	);
+	return <HoverTip label={`${label} ${section}`} tip={names} />;
 }
 
 function StudentSearchResult({
@@ -270,7 +262,6 @@ export default function Home({ semesters, semesterId }: { semesters: Semester[];
 		<div className="home">
 			<header className="home-intro">
 				<h2>Find a student or assignment</h2>
-				<p className="muted">Search registered students or assignments in recorded AI-use entries.</p>
 			</header>
 
 			<form className="home-search" onSubmit={search}>
@@ -320,10 +311,11 @@ export default function Home({ semesters, semesterId }: { semesters: Semester[];
 			)}
 
 			{mode === "assignments" && searchedAssignment && (
-				<AssignmentStats
+				<AssignmentEntries
 					key={assignmentSearchVersion}
 					searchTerm={searchedAssignment}
 					semesterId={semesterId}
+					semesters={semesters}
 				/>
 			)}
 
