@@ -26,27 +26,38 @@ create trigger link_staff_on_signup
   after insert on auth.users
   for each row execute function public.link_staff_to_auth_user();
 
--- Deactivating a staff member deletes their auth.users row (ends their sessions and refresh tokens).
--- The `when` clause below makes the trigger fire only on a true -> false change.
-create or replace function public.remove_auth_user_on_deactivate()
+-- Removing a staff member's access deletes their auth.users row (ends their sessions and
+-- refresh tokens). That happens in two cases:
+--   * the staff row is deactivated (active goes true -> false), or
+--   * the staff row is deleted.
+-- One trigger covers both. The condition lives in the function, not in a `when` clause,
+-- because a `when` that mentions NEW isn't allowed on a trigger that also fires on DELETE.
+create or replace function public.remove_auth_user_on_staff_removed()
 returns trigger
 language plpgsql security definer set search_path = ''
 as $$
+declare
+  target uuid;
 begin
-  if old.user_id is not null then
-    delete from auth.users where id = old.user_id;
+  if tg_op = 'DELETE' then
+    target := old.user_id;
+  elsif old.active and not new.active then
+    target := old.user_id;
   end if;
-  return new;
+
+  if target is not null then
+    delete from auth.users where id = target;
+  end if;
+  return null; -- the return value of an AFTER trigger is ignored
 end;
 $$;
 
-revoke execute on function public.remove_auth_user_on_deactivate() from public, anon, authenticated;
+revoke execute on function public.remove_auth_user_on_staff_removed() from public, anon, authenticated;
 
-drop trigger if exists staff_deactivate on public.staff;
-create trigger staff_deactivate
-  after update of active on public.staff
+drop trigger if exists staff_remove_login on public.staff;
+create trigger staff_remove_login
+  after update of active or delete on public.staff
   for each row
-  when (old.active and not new.active)
-  execute function public.remove_auth_user_on_deactivate();
+  execute function public.remove_auth_user_on_staff_removed();
 
 commit;

@@ -10,7 +10,7 @@
 --
 -- Conventions for everything in database/rpc/ are in database/rpc/README.md.
 -- Notes specific to this one:
---   * Setting p_active = false fires the staff_deactivate trigger (triggers.sql), which deletes
+--   * Setting p_active = false fires the staff_remove_login trigger (triggers.sql), which deletes
 --     that person's login so they can't sign in again. Their staff row stays, so entries and
 --     actions they wrote still show who made them. p_active = true makes them eligible to sign
 --     in again (they request a new code).

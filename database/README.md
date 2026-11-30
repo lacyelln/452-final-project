@@ -10,7 +10,7 @@ Run these **in this order**. Each depends on the one before it.
 1. `schema.sql`: tables, indexes, and turning on RLS. Needs nothing.
 2. `functions.sql`: `is_active_staff()`, the helper the policies use. Needs the tables.
 3. `hooks.sql`: `reject_unlisted_signup`, the function behind the Supabase Auth sign-up hook. Needs the tables.
-4. `triggers.sql`: the triggers that link a new login to its staff row and remove the login when staff are deactivated. Needs the tables.
+4. `triggers.sql`: the triggers that link a new login to its staff row and remove the login when staff are deactivated or deleted. Needs the tables.
 5. `policies.sql`: the RLS policies that let active staff use the tables. Needs `is_active_staff()`.
 6. `rpc/*.sql`: the API functions the app calls with `supabase.rpc(...)`, one file per operation. Need the tables and policies; independent of each other.
 

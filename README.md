@@ -23,7 +23,7 @@ This site is meant to be used by CS 110 TAs to keep track of AI use in students.
     - [x] Manually insert the first staff member(s) (Jack and Lacy)
     - [x] Set up Google SMPT for magic links
     - [x] Set up main page to show results for students and assignments 
-    - [ ] Create CRUD endpoints (most queries should filter by current semester)
+    - [x] Create CRUD endpoints (most queries should filter by current semester)
         - [x] Read all students
         - [x] Read one student by full name
             - [x] Read all AI entries for one student
@@ -47,8 +47,9 @@ This site is meant to be used by CS 110 TAs to keep track of AI use in students.
         - [x] Create staff member
         - [x] Read all staff
         - [x] Update staff member
-        - [ ] Delete staff member (only works if not associated with any entries/actions, otherwise just update staff.active = False)
-          - [ ] Test that setting active=False disallows a staff to sign in (takes 1 hour to refresh)
+        - [x] Delete staff member (only works if not associated with any entries/actions, otherwise just update staff.active = False)
+          - [x] Test that setting active=False disallows a staff to sign in (takes 1 hour to refresh)
+          - [x] Test that deleting staff removes from `auth.users`
     - [ ] (OPTIONAL) Chrome extension that routes AI grades to the website automatically
     - [ ] (OPTIONAL) Add tables to define allowable homework assignments names (so you don't get nonmatching entries like 'Homework 3b' vs 'HW3B')
 - Week of Nov 30 - Dec 4:
