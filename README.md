@@ -26,7 +26,7 @@ This site is meant to be used by CS 110 TAs to keep track of AI use in students.
     - [ ] Create CRUD endpoints (most queries should filter by current semester)
         - [x] Read all students
         - [x] Read one student by full name
-            - [ ] Read all AI entries for one student
+            - [x] Read all AI entries for one student
             - [x] Read all actions for one student
         - [x] Read all students for a given section
         - [x] Create student
@@ -43,7 +43,7 @@ This site is meant to be used by CS 110 TAs to keep track of AI use in students.
         - [x] Create AI entry
         - [x] Delete AI entry
         - [x] Update AI entry
-          - [ ] Test that you can't do this unless you were the staff member who made it
+          - [x] Test that you can't do this unless you were the staff member who made it
         - [x] Create staff member
         - [ ] Update staff member
         - [ ] Delete staff member (only works if not associated with any entries/actions, otherwise just update staff.active = False)
