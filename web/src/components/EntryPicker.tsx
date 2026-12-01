@@ -19,12 +19,14 @@ interface Entry {
 interface Props {
   needsEntry: boolean
   onSelect: (studentId: string, entryId: string) => void
+  semesterId?: number | null
+  disabled?: boolean
 }
 
 const STUDENT_LIMIT = 50
 const ENTRY_LIMIT = 100
 
-export default function EntryPicker({ needsEntry, onSelect }: Props) {
+export default function EntryPicker({ needsEntry, onSelect, semesterId, disabled = false }: Props) {
   const [name, setName] = useState('')
   const [students, setStudents] = useState<Student[]>([])
   const [studentId, setStudentId] = useState('')
@@ -56,7 +58,10 @@ export default function EntryPicker({ needsEntry, onSelect }: Props) {
     onSelect('', '')
 
     const { data, error: searchError } = await supabase
-      .rpc('read_students', { p_full_name: searchName })
+      .rpc('read_students', {
+        p_full_name: searchName,
+        ...(semesterId != null ? { p_semester_id: semesterId } : {}),
+      })
       .limit(STUDENT_LIMIT + 1)
 
     setBusy(false)
@@ -113,10 +118,10 @@ export default function EntryPicker({ needsEntry, onSelect }: Props) {
               onSelect('', '')
             }}
             placeholder="Search by name"
-            disabled={busy}
+            disabled={busy || disabled}
           />
         </label>
-        <button className="btn" type="submit" disabled={busy}>
+        <button className="btn" type="submit" disabled={busy || disabled}>
           {busy ? 'Loading...' : 'Find student'}
         </button>
       </form>
@@ -127,7 +132,7 @@ export default function EntryPicker({ needsEntry, onSelect }: Props) {
       {students.length > 0 && (
         <label className="field">
           <span>Choose student</span>
-          <select value={studentId} onChange={(event) => void selectStudent(event.target.value)} disabled={busy}>
+          <select value={studentId} onChange={(event) => void selectStudent(event.target.value)} disabled={busy || disabled}>
             <option value="">Choose a student...</option>
             {students.map((student) => (
               <option key={student.id} value={student.id}>
@@ -146,6 +151,7 @@ export default function EntryPicker({ needsEntry, onSelect }: Props) {
               <span>Choose AI-use entry</span>
               <select
                 value={entryId}
+                disabled={disabled}
                 onChange={(event) => {
                   setEntryId(event.target.value)
                   onSelect(studentId, event.target.value)

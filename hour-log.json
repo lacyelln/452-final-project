@@ -66,6 +66,18 @@
     "hours": 3
   },
   {
+    "date": "11/27",
+    "who": "Lacy, Jack",
+    "what": "Got reoriented after changes, talked about next steps and divvied up tasks",
+    "hours": 1
+  },
+  {
+    "date": "11/27",
+    "who": "Lacy",
+    "what": "Redid and undid work after meeting. Implemented and added new button for ai entry, action and stats, got those connected and working with all data and UI",
+    "hours": 3
+  },
+  {
     "date": "",
     "who": "",
     "what": "",

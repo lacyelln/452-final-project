@@ -13,9 +13,11 @@
 | 11/27 | Lacy       | Adjusted create, update and delete Ai entries to be based off of name instead of id                                                                                         | 1     |
 | 11/27 | Lacy       | Created an intial set up of the assignments and students tab on the home page                                                                                               | 1     |
 | 11/30 | Jack       | Added remaining RPC functions, spiced up UI a ton, started work on canvas imports                                                                                           | 3     |
+| 11/27 | Lacy, Jack | Got reoriented after changes, talked about next steps and divvied up tasks                                                                                                  | 1     |
+| 11/27 | Lacy       | Redid and undid work after meeting. Implemented and added new button for ai entry, action and stats, got those connected and working with all data and UI                   | 3     |
 
 **Totals**
 
-- Jack: 17 hours
-- Lacy: 6 hours
-- **Everyone: 23 hours**
+- Jack: 18 hours
+- Lacy: 10 hours
+- **Everyone: 28 hours**

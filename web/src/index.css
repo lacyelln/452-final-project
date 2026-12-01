@@ -9,6 +9,8 @@
   --border: #d3deea;
   --error-bg: #fdecec;
   --error-text: #a12626;
+  --success-bg: #e8f5ee;
+  --success-text: #1e6b43;
   --notice-bg: #eaf2fb;
 
   font-family: 'Nunito', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
@@ -121,6 +123,22 @@ body {
 
 /* Home search */
 .home { display: flex; flex-direction: column; gap: 1.5rem; }
+.home-actions { display: grid; justify-items: center; gap: 0.4rem; }
+.home-action-buttons { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.75rem; }
+.draft-page { display: grid; gap: 1.25rem; max-width: 48rem; margin: 0 auto; }
+.draft-page h2 { margin: 0; color: var(--byu-navy); }
+.draft-page header p { margin: 0.35rem 0 0; }
+.draft-page > .notice { margin: 0; }
+.draft-back, .draft-save { justify-self: start; }
+.draft-fields { display: grid; gap: 1rem; }
+.draft-fields .submit-author, .draft-fields .error { margin: 0; }
+.draft-fields input, .draft-fields textarea { text-align: left; }
+.draft-fields textarea { font: inherit; width: 100%; padding: 0.75rem 1rem; border: 2px solid var(--border); border-radius: 12px; color: var(--text); resize: vertical; }
+.draft-fields textarea:focus { outline: none; border-color: var(--byu-royal); box-shadow: 0 0 0 4px rgba(0, 98, 184, 0.15); }
+.draft-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+.draft-stats section { padding: 1rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
+.draft-stats h3 { margin: 0; color: var(--byu-navy); font-size: 1rem; }
+.draft-stats p { margin: 0.5rem 0 0; }
 .home-intro { text-align: center; }
 .home-intro h2 { margin: 0; color: var(--byu-navy); font-size: 1.35rem; }
 .home-search {
@@ -286,7 +304,7 @@ input:focus {
 .btn-secondary:hover:not(:disabled) { background: var(--bg); }
 
 /* Message boxes */
-.notice, .error {
+.notice, .error, .success {
   padding: 0.75rem 1rem;
   border-radius: 12px;
   font-size: 0.92rem;
@@ -294,6 +312,7 @@ input:focus {
   text-align: left;
 }
 .notice { background: var(--notice-bg); color: var(--byu-navy); }
+.success { background: var(--success-bg); color: var(--success-text); }
 /* First line (the sender address) stays on one line; the rest wraps below it. */
 .notice-line { display: block; white-space: nowrap; font-size: 0.85rem; margin-bottom: 0.4rem; }
 @media (max-width: 30rem) { .notice-line { white-space: normal; } }

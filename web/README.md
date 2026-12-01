@@ -8,6 +8,12 @@ npm install
 npm run dev            # http://localhost:5173
 ```
 
+The Home buttons for Add AI Entry and Add Action let staff select a student and
+save a record. Student searches use the selected semester, or all semesters when
+that is selected. They require the `create_entry` and `create_action` SQL functions
+to be applied to Supabase. The signed-in staff member's name appears by the save
+button; the database records their staff ID automatically. Stats remains a draft preview.
+
 On Home, a student's Stats / History button opens a separate page with AI-use entry
 and action counts across all semesters for their Net ID, along with the latest 50 of
 each. Use Back to search or the browser's Back button to return to the search.
