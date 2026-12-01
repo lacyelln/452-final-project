@@ -59,6 +59,13 @@ This site is meant to be used by CS 110 TAs to keep track of AI use in students.
     - [ ] Add ability to manually insert a student
     - [ ] Add ability to manually update a student's info (not just action/entries)
       - [ ] Or ability to remove a student (if they leave the class perhaps)
+    - [ ] Add stats on stats page
+      - [ ] Add ability to filter stats (for specific sections/staff/assignments, etc)
+    - [ ] (OPTIONAL) Add canvas integration to automatically send emails when you flag someone
+      - [ ] Integrate this with the extension as well
+    - [ ] (OPTIONAL) Either change view or add optional "timeline" view to see entries/actions for a student together on a timeline
+    - [ ] (OPTIONAL) Add 'role' column to `staff` table to specify and sort between TAs and Professor staff members
+      - [ ] Stricter allowances on who can add/delete/edit other staff?
     - [ ] Do everything at once
     - [ ] Seed data and test
     - [ ] PRESENT ON DEC 2
