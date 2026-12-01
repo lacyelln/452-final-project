@@ -78,6 +78,12 @@
     "hours": 3
   },
   {
+    "date": "12/1",
+    "who": "Jack",
+    "what": "Created functionality to import student data from canvas gradebook csv",
+    "hours": 2
+  },
+  {
     "date": "",
     "who": "",
     "what": "",

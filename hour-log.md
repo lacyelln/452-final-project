@@ -15,9 +15,10 @@
 | 11/30 | Jack       | Added remaining RPC functions, spiced up UI a ton, started work on canvas imports                                                                                           | 3     |
 | 11/27 | Lacy, Jack | Got reoriented after changes, talked about next steps and divvied up tasks                                                                                                  | 1     |
 | 11/27 | Lacy       | Redid and undid work after meeting. Implemented and added new button for ai entry, action and stats, got those connected and working with all data and UI                   | 3     |
+| 12/1  | Jack       | Created functionality to import student data from canvas gradebook csv                                                                                                      | 2     |
 
 **Totals**
 
-- Jack: 18 hours
+- Jack: 20 hours
 - Lacy: 10 hours
-- **Everyone: 28 hours**
+- **Everyone: 30 hours**

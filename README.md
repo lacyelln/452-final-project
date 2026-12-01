@@ -53,6 +53,12 @@ This site is meant to be used by CS 110 TAs to keep track of AI use in students.
     - [ ] (OPTIONAL) Chrome extension that routes AI grades to the website automatically
     - [ ] (OPTIONAL) Add tables to define allowable homework assignments names (so you don't get nonmatching entries like 'Homework 3b' vs 'HW3B')
 - Week of Nov 30 - Dec 4:
+    - [ ] Add ability to view all students under one staff/section
+    - [ ] Add ability to search for parts of entry notes (e.g. "all entries where notes talked about inline code completion")
+    - [ ] Either a way to filter to only students with actions/entries or a way to see how many actions/entries a student has without expanding their card
+    - [ ] Add ability to manually insert a student
+    - [ ] Add ability to manually update a student's info (not just action/entries)
+      - [ ] Or ability to remove a student (if they leave the class perhaps)
     - [ ] Do everything at once
     - [ ] Seed data and test
     - [ ] PRESENT ON DEC 2
