@@ -22,6 +22,7 @@ export default function Authenticated() {
   const [semesterError, setSemesterError] = useState<string | null>(null)
   const [semesterVersion, setSemesterVersion] = useState(0) // bump to reload the semester list
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [studentsVersion, setStudentsVersion] = useState(0) // bump when students were added, to reload the list
 
   // Load the semesters (again whenever settings changes them), and drop the remembered choice
   // if that semester no longer exists.
@@ -88,7 +89,7 @@ export default function Authenticated() {
           ) : semesters === null ? (
             <p className="muted" role="status">Loading...</p>
           ) : (
-            <Home semesters={semesters} semesterId={semesterId} />
+            <Home semesters={semesters} semesterId={semesterId} refreshKey={studentsVersion} />
           )}
         </section>
       </main>
@@ -97,6 +98,7 @@ export default function Authenticated() {
         <SettingsModal
           onClose={() => setSettingsOpen(false)}
           onSemestersChanged={() => setSemesterVersion((version) => version + 1)}
+          onStudentsImported={() => setStudentsVersion((version) => version + 1)}
         />
       )}
     </>

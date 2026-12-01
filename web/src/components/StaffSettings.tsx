@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { supabase } from "../lib/supabase";
+import { parseSectionList as parseSections } from "../lib/sections";
 import { useConfirm } from "../lib/useConfirm";
 import AddToggle from "./AddToggle";
 
@@ -25,14 +26,6 @@ interface EditForm {
 	last_name: string;
 	email: string;
 	sections: string; // comma-separated
-}
-
-// "1, 12, 14" -> [1, 12, 14]; blank -> []; anything that isn't whole numbers -> null.
-function parseSections(text: string): number[] | null {
-	const trimmed = text.trim();
-	if (trimmed === "") return [];
-	const numbers = trimmed.split(",").map((part) => Number(part.trim()));
-	return numbers.every((n) => Number.isInteger(n) && n > 0) ? numbers : null;
 }
 
 const fullName = (row: StaffRow) => `${row.first_name} ${row.last_name}`;

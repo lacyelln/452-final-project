@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import ImportSettings from './ImportSettings'
 import SemesterSettings from './SemesterSettings'
 import StaffSettings from './StaffSettings'
 
@@ -9,9 +10,11 @@ type SettingsTab = 'semesters' | 'staff' | 'import'
 export default function SettingsModal({
   onClose,
   onSemestersChanged,
+  onStudentsImported,
 }: {
   onClose: () => void
   onSemestersChanged: () => void // the semester list changed, so the navbar picker should reload
+  onStudentsImported: () => void // students were added, so the home page list should reload
 }) {
   const [tab, setTab] = useState<SettingsTab>('semesters')
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -57,15 +60,7 @@ export default function SettingsModal({
         <div className="modal-body settings">
           {tab === 'semesters' && <SemesterSettings onChanged={onSemestersChanged} />}
           {tab === 'staff' && <StaffSettings />}
-          {tab === 'import' && (
-            <section>
-              <h3>Import from Canvas <span className="badge">Not implemented</span></h3>
-              <p className="muted">
-                Importing a class roster from Canvas isn't built yet. For now, students are added one at a time.
-              </p>
-              <button type="button" className="btn" disabled>Import roster from Canvas</button>
-            </section>
-          )}
+          {tab === 'import' && <ImportSettings onImported={onStudentsImported} />}
         </div>
       </div>
     </div>

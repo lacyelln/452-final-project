@@ -7,13 +7,7 @@
   },
   {
     "date": "11/20",
-    "who": "Jack",
-    "what": "Discuss Architecture with Prof Reynolds",
-    "hours": 1
-  },
-  {
-    "date": "11/20",
-    "who": "Lacy",
+    "who": "Jack, Lacy",
     "what": "Discuss Architecture with Prof Reynolds",
     "hours": 1
   },
@@ -40,6 +34,36 @@
     "who": "Jack",
     "what": "Added RPC functions for deleting a student, updating a semester, reading semesters, deleting semesters, creating an action, updating an action, and creating a staff member",
     "hours": 2
+  },
+  {
+    "date": "11/27",
+    "who": "Lacy",
+    "what": "Set up following Jack's additions and understanding his code",
+    "hours": 1
+  },
+  {
+    "date": "11/27",
+    "who": "Lacy",
+    "what": "Began adjusting UI and developing the Home page",
+    "hours": 2
+  },
+  {
+    "date": "11/27",
+    "who": "Lacy",
+    "what": "Adjusted create, update and delete Ai entries to be based off of name instead of id",
+    "hours": 1
+  },
+  {
+    "date": "11/27",
+    "who": "Lacy",
+    "what": "Created an intial set up of the assignments and students tab on the home page",
+    "hours": 1
+  },
+  {
+    "date": "11/30",
+    "who": "Jack",
+    "what": "Added remaining RPC functions, spiced up UI a ton, started work on canvas imports",
+    "hours": 3
   },
   {
     "date": "",

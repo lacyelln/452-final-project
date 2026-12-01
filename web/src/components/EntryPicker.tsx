@@ -7,7 +7,7 @@ interface Student {
   net_id: string
   semester_id: number
   lecture_section: number
-  lab_section: number
+  lab_section: number | null
 }
 
 interface Entry {
@@ -131,7 +131,7 @@ export default function EntryPicker({ needsEntry, onSelect }: Props) {
             <option value="">Choose a student...</option>
             {students.map((student) => (
               <option key={student.id} value={student.id}>
-                {student.full_name} ({student.net_id}) — Semester #{student.semester_id}, lecture {student.lecture_section}, lab {student.lab_section}
+                {student.full_name} ({student.net_id}) — Semester #{student.semester_id}, lecture {student.lecture_section}{student.lab_section === null ? '' : `, lab ${student.lab_section}`}
               </option>
             ))}
           </select>

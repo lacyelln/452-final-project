@@ -1,14 +1,18 @@
 -- 1 of 5: tables and indexes
 -- Safe to re-run on a project that already has THIS schema (uses IF NOT EXISTS).
--- It will NOT migrate an older version of the tables (e.g. if the table name or
--- columns changed): on a project with no data, drop those first.
+-- Anything that changes an existing table (a new column, say): alter it by hand or drop the tables first.
 
 begin;
 
 -- One row per term (e.g. 'Fall 2026').
+-- The three section lists say which section numbers exist this semester. The Canvas import uses
+-- them to tell whether a student's section is a lecture or a lab section, and which are online.
 create table if not exists public.semester (
-  id    bigint generated always as identity primary key,
-  name  varchar not null unique
+  id               bigint generated always as identity primary key,
+  name             varchar not null unique,
+  lecture_sections bigint[] not null default '{}',
+  lab_sections     bigint[] not null default '{}',
+  online_sections  bigint[] not null default '{}'
 );
 
 -- One row per student PER semester
@@ -19,7 +23,7 @@ create table if not exists public.student (
   semester_id     bigint not null references public.semester(id) on delete restrict,
   full_name       varchar not null, -- some students have middle names in gradescope, others don't, so doesn't make sense to split it up
   lecture_section bigint not null,
-  lab_section     bigint not null,
+  lab_section     bigint, -- nullable: a student can have a lecture section but no lab section
   online          boolean not null default false,
   net_id          varchar not null, -- BYU email is net_id || '@byu.edu', so it isn't stored
   unique (net_id, semester_id)

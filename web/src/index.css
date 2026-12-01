@@ -580,3 +580,53 @@ select:focus { outline: none; border-color: var(--byu-royal); box-shadow: 0 0 0 
 .staff-add-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
 .staff-add-box .settings-actions { margin-left: 0; }
 @media (max-width: 40rem) { .staff-add-fields { grid-template-columns: minmax(0, 1fr); } }
+
+/* Semesters: the sections line on each row and the edit form */
+.semester-info { display: grid; gap: 0.15rem; min-width: 0; }
+.semester-sections { color: var(--muted); font-size: 0.82rem; }
+.semester-edit-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; flex: 1 1 100%; }
+.semester-edit-fields label { display: grid; gap: 0.2rem; color: var(--muted); font-size: 0.78rem; font-weight: 700; }
+.semester-edit-fields .semester-edit-name { grid-column: 1 / -1; }
+.settings-list li.editing { flex-direction: column; align-items: stretch; }
+.settings-list li.editing .settings-actions { margin-left: 0; }
+@media (max-width: 40rem) { .semester-edit-fields { grid-template-columns: minmax(0, 1fr); } }
+
+/* Import from Canvas */
+.import-steps { margin: 0 0 1rem; padding-left: 1.25rem; line-height: 1.55; }
+.import-steps li { margin-bottom: 0.25rem; }
+.import-semester { display: grid; gap: 0.3rem; max-width: 18rem; margin-bottom: 0.5rem; }
+.import-semester > span { color: var(--byu-navy); font-size: 0.85rem; font-weight: 700; }
+.settings p.import-sections { margin: 0 0 0.75rem; }
+.dropzone {
+  display: grid;
+  gap: 0.2rem;
+  justify-items: center;
+  margin-bottom: 0.75rem;
+  padding: 1.5rem 1rem;
+  border: 2px dashed var(--border);
+  border-radius: 6px;
+  background: #fff;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.dropzone:hover, .dropzone.dragging { border-color: var(--byu-royal); background: var(--notice-bg); }
+.dropzone:focus-within { outline: 2px solid var(--byu-royal); outline-offset: 2px; }
+.dropzone strong { color: var(--byu-navy); overflow-wrap: anywhere; }
+.dropzone span { color: var(--muted); font-size: 0.88rem; }
+.import-hint { font-size: 0.85rem; }
+.import-preview h4 { margin: 0.5rem 0 0.6rem; color: var(--byu-navy); font-size: 0.98rem; }
+.import-table-wrap { max-height: 16rem; overflow: auto; border: 1px solid var(--border); border-radius: 4px; background: #fff; }
+.import-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; text-align: left; }
+.import-table th, .import-table td { padding: 0.4rem 0.7rem; border-bottom: 1px solid var(--border); }
+.import-table tbody tr:last-child td { border-bottom: 0; }
+.import-table th { position: sticky; top: 0; background: var(--bg); color: var(--byu-navy); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; }
+.import-skipped { margin: 0.75rem 0; font-size: 0.88rem; }
+.import-skipped summary { cursor: pointer; color: var(--byu-navy); font-weight: 700; }
+.import-skipped ul { display: grid; gap: 0.25rem; margin: 0.5rem 0 0; padding-left: 1.1rem; color: var(--muted); }
+.import-actions { display: flex; gap: 0.5rem; margin-top: 0.9rem; }
+.import-success { margin: 0 0 0.75rem; padding: 0.75rem 1rem; border-radius: 12px; background: #e8f5ee; color: #1e6b43; font-size: 0.92rem; }
+
+.import-status { color: var(--muted); }
+.import-status.update { color: var(--byu-royal); font-weight: 600; }
+.settings p.import-unchanged { margin: 0 0 0.6rem; }

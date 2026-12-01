@@ -1,27 +1,32 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { formatSectionList, parseSectionList } from '../lib/sections'
+import type { Semester } from '../lib/semester'
 import { supabase } from '../lib/supabase'
 import AddToggle from './AddToggle'
 import { useConfirm } from '../lib/useConfirm'
-
-interface SemesterRow {
-  id: number
-  name: string
-}
 
 interface RpcError {
   message: string
   code?: string
 }
 
-// Add, rename and delete semesters through create_semester, update_semester and delete_semester
-// (the list itself comes from read_semesters).
+interface EditForm {
+  id: number
+  name: string
+  lecture: string // comma-separated section numbers
+  lab: string
+  online: string
+}
+
+// Add, edit and delete semesters through create_semester, update_semester and delete_semester
+// (the list itself comes from read_semesters). Besides its name, a semester keeps the lists of
+// lecture, lab and online section numbers, which the Canvas import uses to sort students' sections.
 export default function SemesterSettings({ onChanged }: { onChanged: () => void }) {
   const [version, setVersion] = useState(0) // bump to reload the list
-  const [loaded, setLoaded] = useState<{ version: number; rows: SemesterRow[]; error: string | null } | null>(null)
+  const [loaded, setLoaded] = useState<{ version: number; rows: Semester[]; error: string | null } | null>(null)
   const [newName, setNewName] = useState('')
   const [adding, setAdding] = useState(false) // is the add box open
-  const [editingId, setEditingId] = useState<number | null>(null)
-  const [editName, setEditName] = useState('')
+  const [edit, setEdit] = useState<EditForm | null>(null)
   const [working, setWorking] = useState(false)
   const [message, setMessage] = useState<string | null>(null) // an error not tied to one semester (adding)
   const [rowError, setRowError] = useState<{ id: number; text: string } | null>(null) // shown inside that semester's card
@@ -30,7 +35,7 @@ export default function SemesterSettings({ onChanged }: { onChanged: () => void 
   useEffect(() => {
     let cancelled = false
     supabase.rpc('read_semesters').then(({ data, error }) => {
-      if (!cancelled) setLoaded({ version, rows: (data ?? []) as SemesterRow[], error: error?.message ?? null })
+      if (!cancelled) setLoaded({ version, rows: (data ?? []) as Semester[], error: error?.message ?? null })
     })
     return () => {
       cancelled = true
@@ -70,11 +75,30 @@ export default function SemesterSettings({ onChanged }: { onChanged: () => void 
     }
   }
 
-  async function saveRename(id: number) {
-    if (await act(() => supabase.rpc('update_semester', { p_id: id, p_name: editName }), id)) setEditingId(null)
+  async function saveEdit(original: Semester) {
+    if (!edit) return
+    const lecture = parseSectionList(edit.lecture)
+    const lab = parseSectionList(edit.lab)
+    const online = parseSectionList(edit.online)
+    if (lecture === null || lab === null || online === null) {
+      setRowError({ id: original.id, text: 'Sections must be whole numbers separated by commas, like 1, 2, 3.' })
+      return
+    }
+    // send only what changed (update_semester refuses a call that changes nothing)
+    const same = (a: number[], b: number[] | null | undefined) => a.join(',') === (b ?? []).join(',')
+    const changes: Record<string, unknown> = {}
+    if (edit.name.trim() !== original.name) changes.p_name = edit.name
+    if (!same(lecture, original.lecture_sections)) changes.p_lecture_sections = lecture
+    if (!same(lab, original.lab_sections)) changes.p_lab_sections = lab
+    if (!same(online, original.online_sections)) changes.p_online_sections = online
+    if (Object.keys(changes).length === 0) {
+      setEdit(null)
+      return
+    }
+    if (await act(() => supabase.rpc('update_semester', { p_id: original.id, ...changes }), original.id)) setEdit(null)
   }
 
-  async function remove(row: SemesterRow) {
+  async function remove(row: Semester) {
     const ok = await confirm({
       title: `Delete ${row.name}?`,
       message: 'This only works if the semester has no students.',
@@ -130,34 +154,74 @@ export default function SemesterSettings({ onChanged }: { onChanged: () => void 
       ) : (
         <ul className="settings-list">
           {loaded.rows.map((row) => (
-            <li key={row.id}>
-              {editingId === row.id ? (
+            <li key={row.id} className={edit?.id === row.id ? 'editing' : undefined}>
+              {edit?.id === row.id ? (
                 <>
-                  <input
-                    key="edit-input"
-                    value={editName}
-                    onChange={(event) => setEditName(event.target.value)}
-                    aria-label={`New name for ${row.name}`}
-                    autoFocus
-                  />
+                  <span key="edit-fields" className="semester-edit-fields">
+                    <label className="semester-edit-name">
+                      <span>Name</span>
+                      <input
+                        value={edit.name}
+                        onChange={(event) => setEdit({ ...edit, name: event.target.value })}
+                        aria-label={`Name for ${row.name}`}
+                        autoFocus
+                      />
+                    </label>
+                    <label>
+                      <span>Lecture sections</span>
+                      <input
+                        value={edit.lecture}
+                        onChange={(event) => setEdit({ ...edit, lecture: event.target.value })}
+                        placeholder="e.g. 1, 2"
+                      />
+                    </label>
+                    <label>
+                      <span>Lab sections</span>
+                      <input
+                        value={edit.lab}
+                        onChange={(event) => setEdit({ ...edit, lab: event.target.value })}
+                        placeholder="e.g. 11, 12, 13"
+                      />
+                    </label>
+                    <label>
+                      <span>Online sections</span>
+                      <input
+                        value={edit.online}
+                        onChange={(event) => setEdit({ ...edit, online: event.target.value })}
+                        placeholder="e.g. 3"
+                      />
+                    </label>
+                  </span>
                   <span key="edit-actions" className="settings-actions">
-                    <button className="btn btn-small" disabled={working} onClick={() => saveRename(row.id)}>Save</button>
-                    <button className="btn btn-secondary btn-small" onClick={() => setEditingId(null)}>Cancel</button>
+                    <button className="btn btn-small" disabled={working} onClick={() => saveEdit(row)}>Save</button>
+                    <button className="btn btn-secondary btn-small" onClick={() => setEdit(null)}>Cancel</button>
                   </span>
                 </>
               ) : (
                 <>
-                  <strong key="view-name">{row.name}</strong>
+                  <span key="view-info" className="semester-info">
+                    <strong>{row.name}</strong>
+                    <span className="semester-sections">
+                      Lecture: {formatSectionList(row.lecture_sections)} · Lab: {formatSectionList(row.lab_sections)} · Online:{' '}
+                      {formatSectionList(row.online_sections)}
+                    </span>
+                  </span>
                   <span key="view-actions" className="settings-actions">
                     <button
                       className="btn btn-secondary btn-small"
                       disabled={working}
                       onClick={() => {
-                        setEditingId(row.id)
-                        setEditName(row.name)
+                        setRowError(null)
+                        setEdit({
+                          id: row.id,
+                          name: row.name,
+                          lecture: (row.lecture_sections ?? []).join(', '),
+                          lab: (row.lab_sections ?? []).join(', '),
+                          online: (row.online_sections ?? []).join(', '),
+                        })
                       }}
                     >
-                      Rename
+                      Edit
                     </button>
                     <button className="btn btn-danger btn-small" disabled={working} onClick={() => remove(row)}>Delete</button>
                   </span>

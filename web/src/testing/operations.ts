@@ -57,8 +57,8 @@ const rawOperations: Operation[] = [
       semester,
       { name: 'p_full_name', type: 'text' },
       { name: 'p_lecture_section', type: 'number' },
-      { name: 'p_lab_section', type: 'number' },
       { name: 'p_net_id', type: 'text' },
+      { name: 'p_lab_section', type: 'number', optional: true },
       { name: 'p_online', type: 'boolean', optional: true },
     ],
   },
@@ -87,7 +87,17 @@ const rawOperations: Operation[] = [
       { name: 'p_name', type: 'text', optional: true },
     ],
   },
-  { label: 'Create semester', group: 'Semesters', fn: 'create_semester', params: [{ name: 'p_name', type: 'text' }] },
+  {
+    label: 'Create semester',
+    group: 'Semesters',
+    fn: 'create_semester',
+    params: [
+      { name: 'p_name', type: 'text' },
+      { name: 'p_lecture_sections', type: 'number[]', optional: true },
+      { name: 'p_lab_sections', type: 'number[]', optional: true },
+      { name: 'p_online_sections', type: 'number[]', optional: true },
+    ],
+  },
   {
     label: 'Update semester',
     group: 'Semesters',
@@ -95,6 +105,9 @@ const rawOperations: Operation[] = [
     params: [
       { name: 'p_id', type: 'number' },
       { name: 'p_name', type: 'text', optional: true },
+      { name: 'p_lecture_sections', type: 'number[]', optional: true },
+      { name: 'p_lab_sections', type: 'number[]', optional: true },
+      { name: 'p_online_sections', type: 'number[]', optional: true },
     ],
   },
   { label: 'Delete semester', group: 'Semesters', fn: 'delete_semester', params: [{ name: 'p_id', type: 'number' }] },

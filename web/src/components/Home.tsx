@@ -13,7 +13,7 @@ interface StudentResult {
 	semester_id: number;
 	full_name: string;
 	lecture_section: number;
-	lab_section: number;
+	lab_section: number | null; // a student can have no lab section
 	net_id: string;
 	online: boolean;
 }
@@ -151,7 +151,11 @@ function StudentSearchResult({
 						section={student.lecture_section}
 						staff={sectionStaff.get(student.lecture_section)}
 					/>
-					<SectionLabel label="Lab" section={student.lab_section} staff={sectionStaff.get(student.lab_section)} />
+					{student.lab_section !== null ? (
+						<SectionLabel label="Lab" section={student.lab_section} staff={sectionStaff.get(student.lab_section)} />
+					) : (
+						<span>No lab</span>
+					)}
 					{details && <span>{details}</span>}
 				</div>
 				<button
@@ -201,7 +205,15 @@ interface Loaded {
 	sectionStaff: Map<number, string[]>;
 }
 
-export default function Home({ semesters, semesterId }: { semesters: Semester[]; semesterId: number | null }) {
+export default function Home({
+	semesters,
+	semesterId,
+	refreshKey,
+}: {
+	semesters: Semester[];
+	semesterId: number | null;
+	refreshKey: number; // changes when students were added elsewhere, so the list reloads
+}) {
 	const [mode, setMode] = useState<SearchMode>("students");
 	const [query, setQuery] = useState("");
 	const [studentTerm, setStudentTerm] = useState(""); // the submitted student search ('' = everyone)
@@ -212,7 +224,7 @@ export default function Home({ semesters, semesterId }: { semesters: Semester[];
 
 	// The student list is a function of (semester, search). Whenever either changes, load the new
 	// list; "busy" is simply "the list on screen answers a different question than the current one".
-	const requestKey = `${semesterId ?? "all"}|${studentTerm}`;
+	const requestKey = `${semesterId ?? "all"}|${studentTerm}|${refreshKey}`;
 	useEffect(() => {
 		if (mode !== "students") return;
 		let cancelled = false;

@@ -1,6 +1,10 @@
 export interface Semester {
   id: number
   name: string
+  // which section numbers exist this semester (null/missing until the database has these columns)
+  lecture_sections?: number[] | null
+  lab_sections?: number[] | null
+  online_sections?: number[] | null
 }
 
 // The chosen semester is remembered in this browser (null = "All semesters").

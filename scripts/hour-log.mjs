@@ -2,6 +2,7 @@
 // hour-log.json is the source of truth: add a row there, then run
 //   node scripts/hour-log.mjs
 // Each row: { "date": "11/24", "who": "Jack", "what": "...", "hours": 1.5 }
+// For work done together, list everyone in "who" ("Jack, Lacy"); the hours are what each person spent.
 // Use "hours": null (or "") for work whose time isn't filled in yet.
 // Keep one fully blank row at the bottom of the JSON as a template to copy-paste; rows
 // where every field is empty are skipped when writing the markdown.
@@ -39,14 +40,22 @@ const widths = header.map((h, c) => Math.max(h.length, 3, ...body.map((row) => r
 const line = (cols) => `| ${cols.map((v, c) => v.padEnd(widths[c])).join(" | ")} |`;
 
 // Totals per person (in order of first appearance) and overall. Rounded to avoid 0.1 + 0.2 noise.
+// A row can name several people ("Jack, Lacy" or "Jack and Lacy"): the hours are what EACH of them
+// spent, so every named person is credited the full amount, and "Everyone" is the sum of the
+// per-person totals (person-hours). That is the same as writing one row per person.
 const round = (n) => Math.round(n * 100) / 100;
 const fmt = (n) => `${round(n)} ${round(n) === 1 ? "hour" : "hours"}`;
+const peopleIn = (who) => {
+  const names = who.split(/\s*(?:,|&|\band\b)\s*/).filter(Boolean);
+  return names.length > 0 ? names : ["(no name)"];
+};
 const perPerson = new Map();
 for (const r of entries) {
-  const name = r.who || "(no name)";
-  perPerson.set(name, (perPerson.get(name) ?? 0) + hoursOf(r));
+  for (const name of peopleIn(r.who)) {
+    perPerson.set(name, (perPerson.get(name) ?? 0) + hoursOf(r));
+  }
 }
-const total = entries.reduce((sum, r) => sum + hoursOf(r), 0);
+const total = [...perPerson.values()].reduce((sum, hours) => sum + hours, 0);
 
 const md = [
   "<!-- Generated from hour-log.json by scripts/hour-log.mjs. Edit the JSON, not this file. -->",

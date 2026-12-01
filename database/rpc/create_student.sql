@@ -1,7 +1,7 @@
 -- RPC: Create student. Called from the client as
 --   supabase.rpc('create_student', {
---     p_semester_id: 1, p_full_name: 'Jane Doe', p_lecture_section: 1, p_lab_section: 12,
---     p_net_id: 'jdoe' })        -- p_online is optional (default false)
+--     p_semester_id: 1, p_full_name: 'Jane Doe', p_lecture_section: 1, p_net_id: 'jdoe' })
+--   p_lab_section (a student may have none) and p_online (default false) are optional.
 -- Returns the new student row.
 --
 -- Conventions for everything in database/rpc/ are in database/rpc/README.md.
@@ -23,8 +23,8 @@ create function public.create_student(
   p_semester_id     bigint,
   p_full_name       text,
   p_lecture_section bigint,
-  p_lab_section     bigint,
   p_net_id          text,
+  p_lab_section     bigint  default null,
   p_online          boolean default false
 )
 returns public.student
@@ -40,7 +40,7 @@ as $$
 $$;
 
 -- New functions are executable by everyone by default; narrow that to signed-in users.
-revoke execute on function public.create_student(bigint, text, bigint, bigint, text, boolean) from public, anon;
-grant execute on function public.create_student(bigint, text, bigint, bigint, text, boolean) to authenticated;
+revoke execute on function public.create_student(bigint, text, bigint, text, bigint, boolean) from public, anon;
+grant execute on function public.create_student(bigint, text, bigint, text, bigint, boolean) to authenticated;
 
 commit;

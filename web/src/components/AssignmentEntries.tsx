@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { readAll } from '../lib/readAll'
 import type { Semester } from '../lib/semester'
 import { supabase } from '../lib/supabase'
 import EntryCard from './EntryCard'
@@ -26,23 +27,6 @@ interface Loaded {
   students: Map<number, Student>
   staffNames: Map<number, string>
   error: string | null
-}
-
-const PAGE_SIZE = 500
-
-// Reads every row of a set-returning rpc by requesting it a page at a time (the API caps one
-// response at its row limit). The rpc must have a fully deterministic order for this to be exact.
-async function readAll<T>(
-  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
-): Promise<T[]> {
-  const rows: T[] = []
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await page(from, from + PAGE_SIZE - 1)
-    if (error) throw new Error(error.message)
-    const rowsOnPage = (data ?? []) as T[]
-    rows.push(...rowsOnPage)
-    if (rowsOnPage.length < PAGE_SIZE) return rows
-  }
 }
 
 // Entries whose assignment matches the search (just the chosen semester when semesterId isn't
