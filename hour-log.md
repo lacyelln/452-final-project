@@ -16,9 +16,11 @@
 | 11/27 | Lacy, Jack | Got reoriented after changes, talked about next steps and divvied up tasks                                                                                                  | 1     |
 | 11/27 | Lacy       | Redid and undid work after meeting. Implemented and added new button for ai entry, action and stats, got those connected and working with all data and UI                   | 3     |
 | 12/1  | Jack       | Created functionality to import student data from canvas gradebook csv                                                                                                      | 2     |
-
+| 12/1 | Lacy, Jack | Discussed current work, future goals, practice presentation, and drew out diagrams for UI and to adjust ERD | 2
+| 12/1 | Lacy | Updated UI based on our discussion, made changes and updates to the home page, edited student search and action cards | 2 |
+| 12/2 | Lacy | Updates before presentation with formatting and beginning stats details | 1 |
 **Totals**
 
-- Jack: 20 hours
-- Lacy: 10 hours
+- Jack: 22 hours
+- Lacy: 15 hours
 - **Everyone: 30 hours**

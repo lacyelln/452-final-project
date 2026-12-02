@@ -29,16 +29,17 @@ interface Loaded {
   error: string | null
 }
 
-// Entries whose assignment matches the search (just the chosen semester when semesterId isn't
+// Entries for the selected assignment (just the chosen semester when semesterId isn't
 // null), plus the students and staff needed to name them. Every query is an rpc: read_entries,
 // read_students (by id list) and read_staff.
 async function loadEntries(term: string, semesterId: number | null): Promise<Omit<Loaded, 'key'>> {
   try {
-    const entries = await readAll<EntryRow>((from, to) =>
+    const matches = await readAll<EntryRow>((from, to) =>
       supabase
         .rpc('read_entries', { p_assignment: term, ...(semesterId === null ? {} : { p_semester_id: semesterId }) })
         .range(from, to),
     )
+    const entries = matches.filter((entry) => entry.assignment === term)
     if (entries.length === 0) return { entries, students: new Map(), staffNames: new Map(), error: null }
 
     const studentIds = [...new Set(entries.map((entry) => entry.student_id))]
@@ -65,7 +66,7 @@ async function loadEntries(term: string, semesterId: number | null): Promise<Omi
   }
 }
 
-// The assignment search result: a plain list of the matching entries, each showing its student
+// The assignment result: a plain list of its entries, each showing its student
 // and who wrote it. Newest first (the order read_entries returns).
 export default function AssignmentEntries({
   searchTerm,
@@ -96,7 +97,7 @@ export default function AssignmentEntries({
 
   return (
     <section className="search-results" aria-live="polite">
-      <h3>Entries matching “{searchTerm}” ({loaded.entries.length})</h3>
+      <h3>AI entries for {searchTerm || '(Untitled assignment)'} ({loaded.entries.length})</h3>
       {loaded.entries.length === 0 ? (
         <p className="muted">No entries to display</p>
       ) : (
@@ -114,6 +115,7 @@ export default function AssignmentEntries({
                     : undefined
                 }
                 submissionLink={entry.submission_link}
+                notes={entry.notes}
                 student={student ?? { full_name: 'Unknown student', net_id: '?' }}
                 author={loaded.staffNames.get(entry.entered_by) ?? 'Unknown staff'}
               />

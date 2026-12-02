@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useAuth } from "../auth/AuthContext";
+import { useRef, useState, type FormEvent } from "react";
 import { localToday } from "../lib/format";
 import type { Semester } from "../lib/semester";
 import { supabase } from "../lib/supabase";
 import EntryPicker from "./EntryPicker";
+import SubmitAuthor from "./SubmitAuthor";
 
 export type DraftPageName = "entry" | "action" | "stats";
 
@@ -11,14 +11,12 @@ interface Props {
 	page: DraftPageName;
 	semesters: Semester[];
 	semesterId: number | null;
+	initialStudent?: { id: string; name: string; netId: string; semesterName: string; semesterId: number | null };
 	onBack: () => void;
 }
 
-export default function DraftPage({ page, semesters, semesterId, onBack }: Props) {
-	const { session } = useAuth();
-	const userId = session?.user.id;
-	const [staffLookup, setStaffLookup] = useState<{ userId: string; name: string | null; error: string | null } | null>(null);
-	const [selectedStudent, setSelectedStudent] = useState<{ id: string; semesterId: number | null } | null>(null);
+export default function DraftPage({ page, semesters, semesterId, initialStudent, onBack }: Props) {
+	const [selectedStudent, setSelectedStudent] = useState<{ id: string; semesterId: number | null } | null>(initialStudent ?? null);
 	const [selectionSemester, setSelectionSemester] = useState(semesterId);
 	const [pickerVersion, setPickerVersion] = useState(0);
 	const [assignment, setAssignment] = useState("");
@@ -30,39 +28,10 @@ export default function DraftPage({ page, semesters, semesterId, onBack }: Props
 	const saving = useRef(false);
 	const [error, setError] = useState<string | null>(null);
 	const [success, setSuccess] = useState<string | null>(null);
-	const title = page === "entry" ? "Add AI Entry" : page === "action" ? "Add Action" : "Stats";
+	const title = page === "entry" ? "Add AI Entry" : page === "action" ? "Add AI Action" : "Stats";
 	const semester = semesters.find((item) => item.id === semesterId)?.name ?? "All semesters";
-
-	useEffect(() => {
-		if (!userId || page === "stats") return;
-		let cancelled = false;
-
-		async function loadStaffName(id: string) {
-			try {
-				const { data, error: lookupError } = await supabase
-					.from("staff")
-					.select("first_name, last_name")
-					.eq("user_id", id)
-					.eq("active", true)
-					.maybeSingle();
-
-				if (lookupError) throw new Error(lookupError.message);
-				if (!data) throw new Error("No active staff record is linked to this account.");
-				if (!cancelled) setStaffLookup({ userId: id, name: `${data.first_name} ${data.last_name}`, error: null });
-			} catch (lookupError) {
-				if (!cancelled) {
-					setStaffLookup({
-						userId: id,
-						name: null,
-						error: lookupError instanceof Error ? lookupError.message : "Unable to load staff name.",
-					});
-				}
-			}
-		}
-
-		void loadStaffName(userId);
-		return () => { cancelled = true; };
-	}, [userId, page]);
+	const showingInitialStudent = initialStudent && selectedStudent?.id === initialStudent.id &&
+		selectedStudent.semesterId === initialStudent.semesterId && semesterId === initialStudent.semesterId;
 
 	if (selectionSemester !== semesterId) {
 		setSelectionSemester(semesterId);
@@ -113,7 +82,7 @@ export default function DraftPage({ page, semesters, semesterId, onBack }: Props
 			setNotes("");
 			setDescription("");
 			setDate(localToday());
-			setSelectedStudent(null);
+			if (!showingInitialStudent) setSelectedStudent(null);
 			setPickerVersion((version) => version + 1);
 			setSuccess(page === "entry" ? "AI entry saved successfully." : "Action saved successfully.");
 		} catch (saveError) {
@@ -149,16 +118,20 @@ export default function DraftPage({ page, semesters, semesterId, onBack }: Props
 				</>
 			) : (
 				<>
-					<EntryPicker
-						key={`${semesterId ?? "all"}-${pickerVersion}`}
-						needsEntry={false}
-						semesterId={semesterId}
-						disabled={busy}
-						onSelect={(id) => {
-							setSelectedStudent(id ? { id, semesterId } : null);
-							setSuccess(null);
-						}}
-					/>
+					{showingInitialStudent ? (
+						<p className="draft-student">Student: <strong>{initialStudent.name}</strong> ({initialStudent.netId}) · {initialStudent.semesterName}</p>
+					) : (
+						<EntryPicker
+							key={`${semesterId ?? "all"}-${pickerVersion}`}
+							needsEntry={false}
+							semesterId={semesterId}
+							disabled={busy}
+							onSelect={(id) => {
+								setSelectedStudent(id ? { id, semesterId } : null);
+								setSuccess(null);
+							}}
+						/>
+					)}
 					<form className="draft-fields" onSubmit={save} onChange={() => setSuccess(null)}>
 						{page === "entry" ? (
 							<>
@@ -185,15 +158,7 @@ export default function DraftPage({ page, semesters, semesterId, onBack }: Props
 							<span>Date</span>
 							<input type="date" value={date} onChange={(event) => setDate(event.target.value)} disabled={busy} />
 						</label>
-						{!userId ? (
-							<p className="error" role="alert">Cannot identify the signed-in account.</p>
-						) : staffLookup?.userId !== userId ? (
-							<p className="muted submit-author" role="status">Loading staff name...</p>
-						) : staffLookup.error ? (
-							<p className="error" role="alert">Could not load submitting staff member: {staffLookup.error}</p>
-						) : (
-							<p className="muted submit-author">Submitting as <strong>{staffLookup.name}</strong></p>
-						)}
+						<SubmitAuthor />
 						<button type="submit" className="btn draft-save" disabled={busy}>
 							{busy ? "Saving..." : page === "entry" ? "Save entry" : "Save action"}
 						</button>

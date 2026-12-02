@@ -5,18 +5,20 @@ import { supabase } from '../lib/supabase'
 import Home from './Home'
 import SemesterPicker from './SemesterPicker'
 import SettingsModal from './SettingsModal'
+import Stats from './Stats'
 import Testing from './Testing'
 
 // The Testing tab (a tool for trying the rpc functions) is hidden for now.
 // Set this to true to bring the tab back.
 const SHOW_TESTING = false
 
-type Tab = 'home' | 'testing'
+type Tab = 'home' | 'stats' | 'ta-stats' | 'testing'
 
 // Everything a signed-in staff member sees. Only rendered when there is a session.
 export default function Authenticated() {
   const { session, signOut } = useAuth()
   const [tab, setTab] = useState<Tab>('home')
+  const [pageVersion, setPageVersion] = useState(0)
   const [semesters, setSemesters] = useState<Semester[] | null>(null) // null until loaded
   const [semesterId, setSemesterId] = useState<number | null>(loadSavedSemester) // null = All semesters
   const [semesterError, setSemesterError] = useState<string | null>(null)
@@ -48,6 +50,11 @@ export default function Authenticated() {
     saveSemester(id)
   }
 
+  function navigateTo(page: Tab) {
+    setTab(page)
+    setPageVersion((version) => version + 1)
+  }
+
   return (
     <>
       <header className="site-header">
@@ -74,20 +81,32 @@ export default function Authenticated() {
         </div>
       </header>
 
-      <main className="app-main">
+      <nav className="site-navigation" aria-label="Main navigation">
+        <button type="button" aria-current={tab === 'home' ? 'page' : undefined} onClick={() => navigateTo('home')}>Home</button>
+        <button type="button" aria-current={tab === 'stats' ? 'page' : undefined} onClick={() => navigateTo('stats')}>Stats</button>
+        <button type="button" aria-current={tab === 'ta-stats' ? 'page' : undefined} onClick={() => navigateTo('ta-stats')}>TA Stats</button>
         {SHOW_TESTING && (
-          <nav className="tabs" aria-label="Main navigation">
-            <button className={tab === 'home' ? 'tab active' : 'tab'} onClick={() => setTab('home')}>Home</button>
-            <button className={tab === 'testing' ? 'tab active' : 'tab'} onClick={() => setTab('testing')}>Testing</button>
-          </nav>
+          <button type="button" aria-current={tab === 'testing' ? 'page' : undefined} onClick={() => setTab('testing')}>Testing</button>
         )}
+      </nav>
 
-        <section className="app-panel">
+      <main className="app-main">
+        <section className="app-panel" key={pageVersion}>
           {semesterError && <p className="error">{semesterError}</p>}
           {SHOW_TESTING && tab === 'testing' ? (
             <Testing />
           ) : semesters === null ? (
             <p className="muted" role="status">Loading...</p>
+          ) : tab === 'stats' ? (
+            <Stats key={semesterId ?? 'all'} semesters={semesters} semesterId={semesterId} />
+          ) : tab === 'ta-stats' ? (
+            <div className="draft-page">
+              <header>
+                <h2>TA Stats</h2>
+                <p className="muted">Semester: {semesters.find((semester) => semester.id === semesterId)?.name ?? 'All semesters'}</p>
+              </header>
+              <p className="notice">Draft preview only. TA statistics are not calculated yet.</p>
+            </div>
           ) : (
             <Home semesters={semesters} semesterId={semesterId} refreshKey={studentsVersion} />
           )}

@@ -103,17 +103,39 @@ body {
   border-color: rgba(255, 255, 255, 0.55);
 }
 .site-account .btn-secondary:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
-.app-main { width: min(100% - 3rem, 90rem); margin: 2rem auto 3rem; }
-.app-main .tabs { margin-bottom: 1.5rem; }
+.site-navigation {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  background: var(--byu-navy);
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+.site-navigation button {
+  padding: 0.8rem 1.5rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.site-navigation button:hover { background: rgba(255, 255, 255, 0.12); }
+.site-navigation button[aria-current='page'] { border-bottom-color: #fff; }
+.site-navigation button:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.app-main { width: min(100% - 3rem, 80rem); margin: 2.5rem auto 4rem; }
 .app-panel {
   min-height: 12rem;
-  padding: 2rem 2.25rem;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 6px;
-  box-shadow: 0 1px 3px rgba(0, 46, 93, 0.08);
+  border-radius: 10px;
+  box-shadow: 0 4px 20px rgba(0, 46, 93, 0.06);
 }
 .app-panel > .muted { text-align: center; }
+.app-panel .btn { border-radius: 6px; }
+.app-panel .btn:focus-visible { outline: 2px solid var(--byu-royal); outline-offset: 3px; }
 @media (max-width: 38rem) {
   .site-header-inner { width: min(100% - 2rem, 90rem); align-items: flex-start; flex-direction: column; padding: 1rem 0; gap: 0.75rem; }
   .site-account { width: 100%; justify-content: space-between; text-align: left; }
@@ -122,13 +144,12 @@ body {
 }
 
 /* Home search */
-.home { display: flex; flex-direction: column; gap: 1.5rem; }
-.home-actions { display: grid; justify-items: center; gap: 0.4rem; }
-.home-action-buttons { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.75rem; }
-.draft-page { display: grid; gap: 1.25rem; max-width: 48rem; margin: 0 auto; }
-.draft-page h2 { margin: 0; color: var(--byu-navy); }
-.draft-page header p { margin: 0.35rem 0 0; }
+.home { display: flex; flex-direction: column; gap: 2rem; }
+.draft-page { display: grid; gap: 1.5rem; max-width: 64rem; }
+.draft-page h2 { margin: 0; color: var(--byu-navy); font-size: 1.5rem; }
+.draft-page header p { margin: 0.5rem 0 0; }
 .draft-page > .notice { margin: 0; }
+.draft-student { margin: 0; padding: 1rem; border: 1px solid var(--border); border-radius: 6px; background: #f8fafc; overflow-wrap: anywhere; }
 .draft-back, .draft-save { justify-self: start; }
 .draft-fields { display: grid; gap: 1rem; }
 .draft-fields .submit-author, .draft-fields .error { margin: 0; }
@@ -136,98 +157,120 @@ body {
 .draft-fields textarea { font: inherit; width: 100%; padding: 0.75rem 1rem; border: 2px solid var(--border); border-radius: 12px; color: var(--text); resize: vertical; }
 .draft-fields textarea:focus { outline: none; border-color: var(--byu-royal); box-shadow: 0 0 0 4px rgba(0, 98, 184, 0.15); }
 .draft-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
-.draft-stats section { padding: 1rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
+.draft-stats section { min-height: 8rem; padding: 1.25rem; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc; }
 .draft-stats h3 { margin: 0; color: var(--byu-navy); font-size: 1rem; }
 .draft-stats p { margin: 0.5rem 0 0; }
-.home-intro { text-align: center; }
-.home-intro h2 { margin: 0; color: var(--byu-navy); font-size: 1.35rem; }
 .home-search {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.65rem;
+  gap: 1.25rem;
+  padding-bottom: 1.75rem;
+  border-bottom: 1px solid var(--border);
 }
-.search-modes {
-  display: flex;
-  padding: 0.25rem;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg);
+.home-search-heading { margin: 0; color: var(--byu-navy); font-size: 1.35rem; font-weight: 800; }
+@media (max-width: 38rem) {
+  .home-search { grid-template-columns: minmax(0, 1fr) auto; gap: 0.65rem; }
+  .home-search-heading { grid-column: 1 / -1; }
 }
-.search-mode {
-  font: inherit;
-  font-weight: 700;
-  padding: 0.55rem 0.75rem;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-.search-mode:disabled { opacity: 0.6; cursor: default; }
-.search-mode.active { background: #fff; color: var(--byu-navy); box-shadow: 0 1px 4px rgba(0, 46, 93, 0.14); }
-.search-mode:focus-visible { outline: 2px solid var(--byu-royal); outline-offset: 2px; }
-.home-search-input { text-align: left; }
+.home-search-input { min-width: 0; border-width: 1px; border-radius: 6px; text-align: left; }
 .home-search-button { white-space: nowrap; }
+.home-student-select { width: min(100%, 36rem); }
+.home-student-select select { border-width: 1px; border-radius: 6px; }
+.stats-page { display: grid; gap: 1.5rem; min-width: 0; }
+.stats-page header h2 { margin: 0; color: var(--byu-navy); font-size: 1.5rem; }
+.stats-page header p { margin: 0.5rem 0 0; }
+.stats-page > p { margin: 0; }
+.stats-assignment { width: min(100%, 36rem); }
+.stats-assignment select { border-width: 1px; border-radius: 6px; }
+.stats-error { display: grid; justify-items: start; gap: 0.75rem; }
+.stats-error p { margin: 0; }
+.stats-chart { display: grid; gap: 1rem; min-width: 0; }
+.stats-chart h3, .stats-chart h4, .stats-chart p { margin: 0; }
+.stats-chart h3 { color: var(--byu-navy); font-size: 1.15rem; }
+.semester-chart { min-width: 0; padding: 1.25rem; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc; }
+.semester-chart h4 { color: var(--byu-navy); font-size: 1rem; }
+.semester-chart > p { margin-top: 0.75rem; }
+.chart-highest { display: grid; justify-items: center; gap: 0.25rem; margin-top: 1.25rem; text-align: center; overflow-wrap: anywhere; }
+.chart-highest strong { color: var(--byu-navy); font-size: 1.75rem; line-height: 1.2; }
+.chart-highest span { color: var(--muted); font-size: 0.9rem; font-weight: 700; }
+.chart-scroll { overflow-x: auto; margin-top: 0.75rem; }
+.chart-scroll:focus-visible { outline: 2px solid var(--byu-royal); outline-offset: 2px; }
+.chart-bars { display: flex; gap: 0.5rem; width: max-content; min-width: 100%; margin: 0; padding: 0 0 0.5rem; list-style: none; }
+.chart-bars li { display: grid; grid-template-rows: 12rem auto; align-content: start; justify-items: center; gap: 0.35rem; width: 9rem; text-align: center; overflow-wrap: anywhere; }
+.chart-bars li > strong { color: var(--byu-navy); }
+.chart-plot { display: flex; align-items: flex-end; justify-content: center; width: 100%; padding-top: 1.5rem; border-bottom: 2px solid var(--border); }
+.chart-bar { position: relative; width: 3rem; max-width: 100%; background: var(--byu-royal); border-radius: 4px 4px 0 0; }
+.chart-bar span { position: absolute; bottom: calc(100% + 0.25rem); left: 50%; transform: translateX(-50%); color: var(--byu-navy); font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
 .search-message { margin: 0; }
-.search-results h3 { margin: 0 0 0.75rem; color: var(--byu-navy); font-size: 1rem; }
-.result-list { display: grid; gap: 0.65rem; margin: 0; padding: 0; list-style: none; }
+.search-results h3 { margin: 0 0 1rem; color: var(--byu-navy); font-size: 1rem; font-weight: 800; }
+.result-list { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
 .search-result {
   display: grid;
   gap: 0.2rem;
-  padding: 0.9rem 1rem;
+  min-width: 0;
+  padding: 1rem 1.25rem;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 8px;
   background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 46, 93, 0.04);
   font-size: 0.9rem;
 }
 .search-result strong { color: var(--byu-navy); font-size: 1rem; }
 .search-result span { color: var(--muted); }
-.student-result-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.student-result-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 /* Everything about the student on one line (wraps on narrow screens): bold bigger name, then the details */
-.student-result-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.6rem; line-height: 1.4; min-width: 0; }
+.student-result-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.6rem; line-height: 1.5; min-width: 0; overflow-wrap: anywhere; }
 .student-result-info strong { font-size: inherit; } /* same size as the rest, just bold */
 .student-result-info > span::before { content: '·'; margin-right: 0.6rem; }
 .student-result-info .student-netid::before { content: none; } /* (net id: ...) follows the name directly */
-/* Stats / history toggle and its expanded panel: squarer than the rounded buttons elsewhere */
-.history-toggle {
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 700;
-  white-space: nowrap;
-  padding: 0.4rem 0.8rem;
-  border: 1px solid var(--byu-royal);
-  border-radius: 3px;
-  background: #fff;
-  color: var(--byu-royal);
-  cursor: pointer;
+.student-summary { display: grid; gap: 1rem; padding: 1.5rem 0 0.5rem; border-top: 1px solid var(--border); margin-top: 1rem; text-align: center; }
+.student-summary-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; width: min(100%, 36rem); margin: 0 auto; }
+.student-stat { display: grid; justify-items: center; align-content: start; gap: 0.25rem; min-width: 0; }
+.student-stat strong { color: var(--byu-navy); font-size: 1.75rem; line-height: 1.2; }
+.student-stat span { font-size: 0.9rem; font-weight: 700; }
+.student-stat .btn { max-width: 100%; margin-bottom: 0.6rem; }
+.student-summary p { margin: 0; }
+.student-history-error { display: grid; justify-items: center; gap: 0.75rem; }
+.student-homework { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.student-homework h4 { margin: 0 0 0.75rem; color: var(--byu-navy); font-size: 1rem; }
+.student-homework p { margin: 0; }
+.homework-list { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.homework-list li { display: grid; gap: 0.75rem; min-width: 0; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: 6px; background: #f8fafc; }
+.homework-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; gap: 1rem; }
+.homework-info { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.35rem 1rem; min-width: 0; overflow-wrap: anywhere; }
+.homework-submission { min-width: 0; text-align: center; overflow-wrap: anywhere; }
+.homework-submission a { color: var(--byu-royal-dark); }
+.homework-submission a:focus-visible { outline: 2px solid var(--byu-royal); outline-offset: 2px; }
+.homework-buttons { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0.5rem; min-width: 0; }
+.homework-list .btn { flex: none; }
+.popup-card[open] { display: grid; gap: 1rem; width: min(100% - 2rem, 38rem); max-height: calc(100dvh - 2rem); overflow-y: auto; padding: 1.5rem; border: 1px solid var(--border); border-radius: 8px; background: #fff; box-shadow: 0 20px 50px rgba(0, 20, 50, 0.3); color: var(--text); }
+.popup-card::backdrop { background: rgba(0, 20, 50, 0.6); }
+.popup-card .btn { border-radius: 6px; }
+.popup-card .btn:focus-visible { outline: 2px solid var(--byu-royal); outline-offset: 3px; }
+.popup-card h4, .popup-card p { margin: 0; }
+.entry-details dl { display: grid; gap: 0.75rem; margin: 0; }
+.entry-details dl div { display: grid; gap: 0.2rem; }
+.entry-details dt { color: var(--byu-navy); font-weight: 700; }
+.entry-details dd { margin: 0; overflow-wrap: anywhere; }
+.entry-details a { color: var(--byu-royal-dark); }
+.entry-details-notes { white-space: pre-wrap; }
+.entry-details-close { justify-self: end; }
+.action-card select, .action-card input[type='text'], .action-card textarea { border-width: 1px; border-radius: 6px; text-align: left; }
+.action-card textarea { width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--border); color: var(--text); font: inherit; resize: vertical; }
+.action-card textarea:focus { outline: none; border-color: var(--byu-royal); box-shadow: 0 0 0 4px rgba(0, 98, 184, 0.15); }
+.action-card-footer { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; }
+.action-card-details { display: grid; gap: 0.5rem; }
+.action-resolved { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--byu-navy); font-weight: 700; }
+.action-resolved input { width: auto; margin: 0; accent-color: var(--byu-royal); }
+.action-card-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-left: auto; }
+@media (max-width: 38rem) {
+  .student-result-top { align-items: flex-start; flex-direction: column; }
+  .homework-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .homework-submission { grid-column: 1 / -1; grid-row: 2; }
+  .homework-buttons { grid-column: 2; grid-row: 1; }
 }
-.history-toggle:hover { background: var(--notice-bg); }
-.history-toggle[aria-expanded='true'] { background: var(--byu-royal); color: #fff; }
-.history-toggle:focus-visible { outline: 2px solid var(--byu-royal); outline-offset: 2px; }
-.history-toggle:disabled { cursor: default; }
-.spinner {
-  display: inline-block;
-  width: 0.85em;
-  height: 0.85em;
-  vertical-align: -0.1em;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: spin 0.7s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-/* The panel drops down into place once its data has arrived */
-.history-reveal { display: grid; animation: reveal 0.3s ease-out; }
-.history-reveal-inner { min-height: 0; overflow: hidden; }
-@keyframes reveal { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
-/* Closing plays the same thing backwards, then the panel is removed */
-.history-reveal.closing { animation: collapse 0.3s ease-in forwards; }
-@keyframes collapse { from { grid-template-rows: 1fr; opacity: 1; } to { grid-template-rows: 0fr; opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .history-reveal, .history-reveal.closing, .spinner { animation-duration: 0.01ms; } }
-.history-panel { margin-top: 0.75rem; border: 1px solid var(--border); border-radius: 3px; background: var(--bg); padding: 0.25rem 1rem 1rem; }
-.history-panel .student-history { margin-top: 0; padding-top: 0.75rem; border-top: 0; }
-.student-history { display: grid; gap: 1rem; margin-top: 0.75rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.student-history { display: grid; gap: 1.5rem; margin-top: 0.75rem; padding-top: 1rem; border-top: 1px solid var(--border); }
 .student-history p { margin: 0; overflow-wrap: anywhere; }
 .student-history h4 { margin: 0 0 0.5rem; color: var(--byu-navy); font-size: 0.95rem; }
 .history-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
@@ -235,7 +278,7 @@ body {
 @media (max-width: 75rem) { .history-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 55rem) { .history-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 36rem) { .history-list { grid-template-columns: minmax(0, 1fr); } }
-.history-list li { display: grid; align-content: start; gap: 0.25rem; box-sizing: border-box; min-width: 0; height: 9.5rem; padding: 0.75rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 3px; background: #fff; font-size: 0.9rem; } /* fixed size; long text scrolls inside */
+.history-list li { display: grid; align-content: start; gap: 0.35rem; box-sizing: border-box; min-width: 0; height: 9.5rem; padding: 1rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; background: #fff; font-size: 0.9rem; } /* fixed size; long text scrolls inside */
 .history-list li strong { color: var(--byu-navy); font-size: 1rem; }
 .history-list li span { color: var(--muted); }
 .visually-hidden {
@@ -248,10 +291,6 @@ body {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
-}
-@media (max-width: 42rem) {
-  .home-search { grid-template-columns: minmax(0, 1fr) auto; }
-  .search-modes { grid-column: 1 / -1; justify-self: center; }
 }
 
 /* Form controls */
