@@ -36,3 +36,11 @@ export function externalUrl(link: string): string | null {
     return null
   }
 }
+
+// Today's date in the browser's own time zone as "2026-11-27" (the format a date input uses), so
+// a record made late in the evening isn't dated tomorrow the way the database's UTC day would be.
+export function localToday(): string {
+  const now = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}

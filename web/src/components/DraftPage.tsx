@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/AuthContext";
+import { localToday } from "../lib/format";
 import type { Semester } from "../lib/semester";
 import { supabase } from "../lib/supabase";
 import EntryPicker from "./EntryPicker";
@@ -24,7 +25,7 @@ export default function DraftPage({ page, semesters, semesterId, onBack }: Props
 	const [submissionLink, setSubmissionLink] = useState("");
 	const [notes, setNotes] = useState("");
 	const [description, setDescription] = useState("");
-	const [date, setDate] = useState("");
+	const [date, setDate] = useState(localToday); // the browser's local day
 	const [busy, setBusy] = useState(false);
 	const saving = useRef(false);
 	const [error, setError] = useState<string | null>(null);
@@ -111,7 +112,7 @@ export default function DraftPage({ page, semesters, semesterId, onBack }: Props
 			setSubmissionLink("");
 			setNotes("");
 			setDescription("");
-			setDate("");
+			setDate(localToday());
 			setSelectedStudent(null);
 			setPickerVersion((version) => version + 1);
 			setSuccess(page === "entry" ? "AI entry saved successfully." : "Action saved successfully.");
@@ -181,7 +182,7 @@ export default function DraftPage({ page, semesters, semesterId, onBack }: Props
 							</label>
 						)}
 						<label className="field">
-							<span>Date (optional)</span>
+							<span>Date</span>
 							<input type="date" value={date} onChange={(event) => setDate(event.target.value)} disabled={busy} />
 						</label>
 						{!userId ? (
