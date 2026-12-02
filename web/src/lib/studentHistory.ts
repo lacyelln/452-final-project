@@ -76,7 +76,7 @@ export async function loadStudentHistory(netId: string, semesterId: number | nul
   )
 
   return {
-    entries: allEntries.slice(0, HISTORY_LIMIT),
+    entries: allEntries,
     entryCount: allEntries.length,
     actions: allActions.slice(0, HISTORY_LIMIT),
     actionCount: allActions.length,

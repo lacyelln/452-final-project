@@ -8,22 +8,25 @@ npm install
 npm run dev            # http://localhost:5173
 ```
 
-The Home buttons for Add AI Entry and Add Action let staff select a student and
-save a record. Student searches use the selected semester, or all semesters when
-that is selected. They require the `create_entry` and `create_action` SQL functions
-to be applied to Supabase. The signed-in staff member's name appears by the save
-button; the database records their staff ID automatically. Stats remains a draft preview.
+The signed-in navigation has Home, Stats, and TA Stats pages. On Stats, choose an
+assignment with AI entries to view those entries in the selected semester (or all
+semesters). Before choosing an assignment, a bar chart shows distinct students
+per assignment from least to most, with the highest-usage assignment above it.
+Assignments without entries are not included. All semesters shows separate charts.
+TA Stats is a draft preview. Clicking a navigation
+item resets that page, including unsaved form content, while keeping the selected semester.
 
-On Home, a student's Stats / History button opens a separate page with AI-use entry
-and action counts across all semesters for their Net ID, along with the latest 50 of
-each. Use Back to search or the browser's Back button to return to the search.
-
-Assignment searches show a dashboard for each matching assignment, with a semester
-selector and a list of students with recorded entries. Names differing only in
-capitalization are grouped together. Each student is counted once per assignment
-and semester, even if they have multiple entries. Actions and average grade are
-shown as unavailable because actions are not tied to assignments and grades are
-not stored.
+On Home, search students by name or Net ID within the selected semester, or leave
+the search empty to list students. After a search, use **Choose student** to display
+one student. Their AI-use homework entries and submission links appear below;
+use **View entry** to see the submitted details.
+The selected student's AI Entries and AI Actions counts follow the selected semester,
+or include all semesters when that option is selected.
+Use **Add AI Entry** or **Add AI Action** to save a record for the selected student.
+Each homework's **Act** button opens a draft action popup. Its notes and Resolve
+checkbox are not saved, and **Save and close** is disabled until saving is added.
+These forms require the `create_entry` and `create_action` SQL functions; the
+database records the signed-in staff member automatically.
 
 In the Testing tab, create, update, and delete AI entries by searching for a student
 by name and selecting the student. For updates and deletes, also select the entry.

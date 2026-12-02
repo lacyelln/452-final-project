@@ -1,13 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Semester } from "../lib/semester";
 import { supabase } from "../lib/supabase";
-import AssignmentEntries from "./AssignmentEntries";
-import DraftPage, { type DraftPageName } from "./DraftPage";
+import { externalUrl } from "../lib/format";
+import ActionCard from "./ActionCard";
+import DraftPage from "./DraftPage";
+import EntryDetails from "./EntryDetails";
 import HoverTip from "./HoverTip";
 import { loadStudentHistory, type History } from "../lib/studentHistory";
-import StudentHistory from "./StudentHistory";
-
-type SearchMode = "students" | "assignments";
 
 interface StudentResult {
 	id: number;
@@ -93,53 +92,34 @@ function StudentSearchResult({
 	showSemester,
 	semesterId,
 	sectionStaff,
+	selected,
+	onAdd,
 }: {
 	student: StudentResult;
 	semesterName: string;
 	showSemester: boolean; // only when All semesters is selected; otherwise the navbar already says which
 	semesterId: number | null; // the page's semester setting, which the history follows
 	sectionStaff: Map<number, string[]>;
+	selected: boolean;
+	onAdd: (page: "entry" | "action") => void;
 }) {
-	const [open, setOpen] = useState(false);
-	const [closing, setClosing] = useState(false); // the collapse animation is playing
-	const [loading, setLoading] = useState(false);
 	const [history, setHistory] = useState<History | null>(null);
 	const [historyError, setHistoryError] = useState<string | null>(null);
-	const panelId = `student-history-${student.id}`;
+	const [retryKey, setRetryKey] = useState(0);
+	const [activeDialog, setActiveDialog] = useState<{ id: number; type: "entry" | "action" } | null>(null);
 	const details = [showSemester && semesterName, student.online && "Online"].filter(Boolean).join(" · ");
 
-	// Once the collapse animation has played, actually remove the panel.
-	function finishClosing() {
-		setOpen(false);
-		setClosing(false);
-		setHistory(null);
-		setHistoryError(null);
-	}
-
-	// Safety net in case the animation-end event never fires (for example if animations are off).
 	useEffect(() => {
-		if (!closing) return;
-		const timer = window.setTimeout(finishClosing, 600);
-		return () => window.clearTimeout(timer);
-	}, [closing]);
-
-	// Opening fetches first (spinner in the button), then the panel drops in. Closing plays that in reverse.
-	async function toggle() {
-		if (open) {
-			setClosing(true);
-			return;
-		}
-		setLoading(true);
-		try {
-			setHistory(await loadStudentHistory(student.net_id, semesterId));
-			setHistoryError(null);
-		} catch (error) {
-			setHistory(null);
-			setHistoryError(error instanceof Error ? error.message : "Unable to load.");
-		}
-		setLoading(false);
-		setOpen(true);
-	}
+		if (!selected) return;
+		let cancelled = false;
+		loadStudentHistory(student.net_id, semesterId).then(
+			(result) => { if (!cancelled) setHistory(result); },
+			(error: unknown) => {
+				if (!cancelled) setHistoryError(error instanceof Error ? error.message : "Unable to load.");
+			},
+		);
+		return () => { cancelled = true; };
+	}, [selected, student.net_id, semesterId, retryKey]);
 
 	return (
 		<li className="search-result">
@@ -159,39 +139,71 @@ function StudentSearchResult({
 					)}
 					{details && <span>{details}</span>}
 				</div>
-				<button
-					type="button"
-					className="history-toggle"
-					aria-expanded={open}
-					aria-controls={open ? panelId : undefined}
-					aria-busy={loading}
-					aria-label={`See more about ${student.full_name}, ${student.net_id}`}
-					disabled={loading || closing}
-					onClick={toggle}
-				>
-					See more {loading ? <span className="spinner" aria-hidden="true" /> : open ? "▴" : "▾"}
-				</button>
 			</div>
-			{open && (
-				<div
-					id={panelId}
-					className={closing ? "history-reveal closing" : "history-reveal"}
-					onAnimationEnd={(event) => {
-						if (closing && event.target === event.currentTarget) finishClosing();
-					}}
-				>
-					<div className="history-reveal-inner">
-						<div className="history-panel">
-							{history ? (
-								<StudentHistory history={history} showSemester={semesterId === null} />
-							) : (
-								<p className="error" role="alert">
-									Could not load more: {historyError}
-								</p>
-							)}
+			{selected && (
+				<div className="student-summary" aria-label="Student AI activity" aria-live="polite">
+					<div className="student-summary-columns">
+						<div className="student-stat">
+							<button type="button" className="btn btn-secondary" onClick={() => onAdd("entry")}>Add AI Entry</button>
+							<strong>{history ? history.entryCount : "—"}</strong>
+							<span>AI Entries</span>
+						</div>
+						<div className="student-stat">
+							<button type="button" className="btn btn-secondary" onClick={() => onAdd("action")}>Add AI Action</button>
+							<strong>{history ? history.actionCount : "—"}</strong>
+							<span>AI Actions</span>
 						</div>
 					</div>
+					{historyError ? (
+						<div className="student-history-error">
+							<p className="error" role="alert">Could not load student history: {historyError}</p>
+							<button type="button" className="btn btn-secondary btn-small" onClick={() => {
+								setHistoryError(null);
+								setRetryKey((key) => key + 1);
+							}}>Try again</button>
+						</div>
+					) : !history ? (
+						<p className="muted" role="status">Loading student statistics...</p>
+					) : null}
 				</div>
+			)}
+			{selected && history && (
+				<section className="student-homework">
+					<h4>Homework</h4>
+					{history.entries.length === 0 ? (
+						<p className="muted">No AI entries to display.</p>
+					) : (
+						<ul className="homework-list">
+							{history.entries.map((entry) => {
+								const url = externalUrl(entry.submission_link);
+								const entrySemester = history.semesterByStudent.get(entry.student_id) ?? "Unknown semester";
+								return (
+									<li key={entry.id}>
+										<div className="homework-row">
+											<div className="homework-info">
+												<strong>{entry.assignment}</strong>
+												{showSemester && <span>{entrySemester}</span>}
+											</div>
+											<div className="homework-submission">
+												{url ? (
+													<a href={url} target="_blank" rel="noopener noreferrer">View submission<span className="visually-hidden"> for {entry.assignment} (opens in a new tab)</span></a>
+												) : (
+													<span>Submission link unavailable</span>
+												)}
+											</div>
+											<div className="homework-buttons">
+												<button type="button" className="btn btn-secondary btn-small" aria-label={`View AI entry for ${entry.assignment}`} aria-haspopup="dialog" aria-expanded={activeDialog?.id === entry.id && activeDialog.type === "entry"} aria-controls={activeDialog?.id === entry.id && activeDialog.type === "entry" ? `entry-details-${entry.id}` : undefined} onClick={() => setActiveDialog({ id: entry.id, type: "entry" })}>View entry</button>
+												<button type="button" className="btn btn-secondary btn-small" aria-label={`Act on ${entry.assignment}`} aria-haspopup="dialog" aria-expanded={activeDialog?.id === entry.id && activeDialog.type === "action"} aria-controls={activeDialog?.id === entry.id && activeDialog.type === "action" ? `action-card-${entry.id}` : undefined} onClick={() => setActiveDialog({ id: entry.id, type: "action" })}>Act</button>
+											</div>
+										</div>
+										{activeDialog?.id === entry.id && activeDialog.type === "action" && <ActionCard id={entry.id} assignment={entry.assignment} onClose={() => setActiveDialog(null)} />}
+										{activeDialog?.id === entry.id && activeDialog.type === "entry" && <EntryDetails entry={entry} studentName={student.full_name} netId={student.net_id} semesterName={entrySemester} author={history.staffNames.get(entry.entered_by) ?? "Unknown staff"} onClose={() => setActiveDialog(null)} />}
+									</li>
+								);
+							})}
+						</ul>
+					)}
+				</section>
 			)}
 		</li>
 	);
@@ -215,20 +227,16 @@ export default function Home({
 	semesterId: number | null;
 	refreshKey: number; // changes when students were added elsewhere, so the list reloads
 }) {
-	const [draftPage, setDraftPage] = useState<DraftPageName | null>(null);
-	const [mode, setMode] = useState<SearchMode>("students");
 	const [query, setQuery] = useState("");
 	const [studentTerm, setStudentTerm] = useState(""); // the submitted student search ('' = everyone)
 	const [loaded, setLoaded] = useState<Loaded | null>(null);
-	const [searchedAssignment, setSearchedAssignment] = useState("");
-	const [assignmentSearchVersion, setAssignmentSearchVersion] = useState(0);
-	const [formError, setFormError] = useState<string | null>(null);
+	const [selection, setSelection] = useState<{ loaded: Loaded; id: string } | null>(null);
+	const [draft, setDraft] = useState<{ page: "entry" | "action"; student: StudentResult; semesterId: number | null } | null>(null);
 
 	// The student list is a function of (semester, search). Whenever either changes, load the new
 	// list; "busy" is simply "the list on screen answers a different question than the current one".
 	const requestKey = `${semesterId ?? "all"}|${studentTerm}|${refreshKey}`;
 	useEffect(() => {
-		if (mode !== "students") return;
 		let cancelled = false;
 		Promise.all([fetchStudents(studentTerm, semesterId), fetchSectionStaff()]).then(([result, sectionStaff]) => {
 			if (!cancelled) setLoaded({ key: requestKey, term: studentTerm, semesterId, ...result, sectionStaff });
@@ -236,93 +244,63 @@ export default function Home({
 		return () => {
 			cancelled = true;
 		};
-	}, [mode, studentTerm, semesterId, requestKey]);
+	}, [studentTerm, semesterId, requestKey]);
 
-	const busy = mode === "students" && loaded?.key !== requestKey;
-	const error = formError ?? (mode === "students" ? (loaded?.error ?? null) : null);
-
-	function changeMode(nextMode: SearchMode) {
-		setMode(nextMode);
-		setQuery("");
-		setFormError(null);
-		setSearchedAssignment("");
-		if (nextMode === "students") setStudentTerm("");
-	}
+	const busy = loaded?.key !== requestKey;
+	const error = loaded?.error ?? null;
 
 	function search(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		const searchTerm = query.trim();
-		setFormError(null);
-
-		if (mode === "students") {
-			setStudentTerm(searchTerm); // an empty box lists everyone again
-			return;
-		}
-		if (!searchTerm) {
-			setFormError("Enter an assignment to search.");
-			setSearchedAssignment("");
-			return;
-		}
-		setSearchedAssignment(searchTerm);
-		setAssignmentSearchVersion((version) => version + 1);
+		setSelection(null);
+		setStudentTerm(query.trim());
 	}
 
 	const semesterNames = new Map(semesters.map((semester) => [semester.id, semester.name]));
 	const nameOf = (id: number) => semesterNames.get(id) ?? `Semester #${id}`;
 	const students = loaded?.error ? [] : (loaded?.students ?? []);
 	const resultCount = students.length;
+	const selectedStudentId = selection?.loaded === loaded ? selection.id : "";
+	const visibleStudents = selectedStudentId
+		? students.filter((student) => String(student.id) === selectedStudentId)
+		: students;
 
-	if (draftPage !== null) {
-		return <DraftPage page={draftPage} semesters={semesters} semesterId={semesterId} onBack={() => setDraftPage(null)} />;
+	if (draft) {
+		return (
+			<DraftPage
+				page={draft.page}
+				semesters={semesters}
+				semesterId={semesterId}
+				initialStudent={{
+					id: String(draft.student.id),
+					name: draft.student.full_name,
+					netId: draft.student.net_id,
+					semesterName: nameOf(draft.student.semester_id),
+					semesterId: draft.semesterId,
+				}}
+				onBack={() => setDraft(null)}
+			/>
+		);
 	}
 
 	return (
 		<div className="home">
-			<div className="home-actions">
-				<div className="home-action-buttons" role="group" aria-label="Tools">
-					<button type="button" className="btn btn-secondary" onClick={() => setDraftPage("entry")}>Add AI Entry</button>
-					<button type="button" className="btn btn-secondary" onClick={() => setDraftPage("action")}>Add Action</button>
-					<button type="button" className="btn btn-secondary" onClick={() => setDraftPage("stats")}>Stats</button>
-				</div>
-			</div>
-			<header className="home-intro">
-				<h2>Find a student or assignment</h2>
-			</header>
-
 			<form className="home-search" onSubmit={search}>
-				<div className="search-modes" role="group" aria-label="Choose what to search">
-					<button
-						type="button"
-						className={mode === "students" ? "search-mode active" : "search-mode"}
-						aria-pressed={mode === "students"}
-						disabled={busy}
-						onClick={() => changeMode("students")}
-					>
-						Students
-					</button>
-					<button
-						type="button"
-						className={mode === "assignments" ? "search-mode active" : "search-mode"}
-						aria-pressed={mode === "assignments"}
-						disabled={busy}
-						onClick={() => changeMode("assignments")}
-					>
-						Assignments
-					</button>
-				</div>
+				<h2 className="home-search-heading">Find a student</h2>
 				<label className="visually-hidden" htmlFor="home-search-input">
-					{mode === "students" ? "Search by student name or Net ID" : "Search assignment names"}
+					Search by student name or Net ID
 				</label>
 				<input
 					id="home-search-input"
 					className="home-search-input"
 					type="search"
 					value={query}
-					onChange={(event) => setQuery(event.target.value)}
-					placeholder={mode === "students" ? "Student name or Net ID" : "Assignment name"}
+					onChange={(event) => {
+						setQuery(event.target.value);
+						setSelection(null);
+					}}
+					placeholder="Student name or Net ID"
 					maxLength={100}
 					disabled={busy}
-					required={mode === "assignments"}
 				/>
 				<button className="btn home-search-button" type="submit" disabled={busy}>
 					{busy ? "Searching..." : "Search"}
@@ -335,19 +313,27 @@ export default function Home({
 				</p>
 			)}
 
-			{mode === "assignments" && searchedAssignment && (
-				<AssignmentEntries
-					key={assignmentSearchVersion}
-					searchTerm={searchedAssignment}
-					semesterId={semesterId}
-					semesters={semesters}
-				/>
+			{!busy && loaded && !loaded.error && loaded.term !== "" && query.trim() === loaded.term && resultCount > 0 && (
+				<label className="field home-student-select">
+					<span>Choose student</span>
+					<select value={selectedStudentId} onChange={(event) => setSelection({ loaded, id: event.target.value })}>
+						<option value="">Choose a student...</option>
+						{students.map((student) => (
+							<option key={student.id} value={student.id}>
+								{student.full_name} ({student.net_id}) — {nameOf(student.semester_id)}, lecture {student.lecture_section}{student.lab_section === null ? "" : `, lab ${student.lab_section}`}
+							</option>
+						))}
+					</select>
+				</label>
 			)}
 
-			{mode === "students" && loaded !== null && !loaded.error && (
+			{!busy && loaded !== null && !loaded.error && query.trim() === loaded.term &&
+				(loaded.term === "" || resultCount === 0 || selectedStudentId !== "") && (
 				<section className="search-results" aria-live="polite">
 					<h3>
-						{resultCount === 0
+						{selectedStudentId
+							? "Selected student"
+							: resultCount === 0
 							? "No results found"
 							: loaded.term === ""
 								? `${loaded.semesterId === null ? "All students" : `Students in ${nameOf(loaded.semesterId)}`} (${resultCount})`
@@ -358,7 +344,7 @@ export default function Home({
 
 					{resultCount > 0 && (
 						<ul className="result-list">
-							{students.map((student) => (
+							{visibleStudents.map((student) => (
 								<StudentSearchResult
 									key={`${student.id}-${semesterId ?? "all"}`}
 									student={student}
@@ -366,6 +352,8 @@ export default function Home({
 									showSemester={loaded.semesterId === null}
 									semesterId={semesterId}
 									sectionStaff={loaded.sectionStaff}
+									selected={String(student.id) === selectedStudentId}
+									onAdd={(page) => setDraft({ page, student, semesterId })}
 								/>
 							))}
 						</ul>
