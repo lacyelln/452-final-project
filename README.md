@@ -10,6 +10,12 @@ This site is meant to be used by CS 110 TAs to keep track of AI use in students.
 ![Architecture Diagram](cs452_final_project_architecture.png)
 - Are we worried about concurrency/is it realistic for two TAs to be editing a student at once? When does data refresh for other TAs?
 
+## Drawn Out Pictures of UI 
+![Home&Stats Page](IMG_8765.jpg)
+Home and Stats Page UI rough draft drawing
+![Action Card](IMG_8766.jpg)
+Action card UI rough draft drawing
+
 
 ## Weekly Goals
 - Week of Nov 16-20: 
