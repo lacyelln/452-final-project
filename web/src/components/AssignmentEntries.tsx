@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { readAll } from '../lib/readAll'
 import type { Semester } from '../lib/semester'
 import { supabase } from '../lib/supabase'
-import EntryCard from './EntryCard'
+import { externalUrl, formatDate } from '../lib/format'
 
 interface EntryRow {
   id: number
@@ -101,24 +101,29 @@ export default function AssignmentEntries({
       {loaded.entries.length === 0 ? (
         <p className="muted">No entries to display</p>
       ) : (
-        <ul className="history-list">
+        <ul className="result-list">
           {loaded.entries.map((entry) => {
             const student = loaded.students.get(entry.student_id)
+            const url = externalUrl(entry.submission_link)
+            const semester =
+              semesterId === null && student
+                ? (semesterNames.get(student.semester_id) ?? `Semester #${student.semester_id}`)
+                : undefined
             return (
-              <EntryCard
-                key={entry.id}
-                assignment={entry.assignment}
-                date={entry.date}
-                semester={
-                  semesterId === null && student
-                    ? (semesterNames.get(student.semester_id) ?? `Semester #${student.semester_id}`)
-                    : undefined
-                }
-                submissionLink={entry.submission_link}
-                notes={entry.notes}
-                student={student ?? { full_name: 'Unknown student', net_id: '?' }}
-                author={loaded.staffNames.get(entry.entered_by) ?? 'Unknown staff'}
-              />
+              <li key={entry.id} className="search-result">
+                <div className="student-result-info">
+                  <strong>{student?.full_name ?? 'Unknown student'}</strong>
+                  <span className="student-netid">(netId: {student?.net_id ?? '?'})</span>
+                  <span>{formatDate(entry.date)}</span>
+                  {semester && <span>{semester}</span>}
+                  <span>Written by: {loaded.staffNames.get(entry.entered_by) ?? 'Unknown staff'}</span>
+                  {url && (
+                    <span>
+                      <a href={url} target="_blank" rel="noopener noreferrer">View submission</a>
+                    </span>
+                  )}
+                </div>
+              </li>
             )
           })}
         </ul>

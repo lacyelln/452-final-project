@@ -121,6 +121,21 @@ function StudentSearchResult({
 		return () => { cancelled = true; };
 	}, [selected, student.net_id, semesterId, retryKey]);
 
+	async function saveAction(description: string) {
+		const { error } = await supabase.rpc("create_action", { p_student_id: student.id, p_description: description });
+		if (error) throw new Error(error.message);
+		setRetryKey((key) => key + 1);
+	}
+
+	async function setEntryResolved(entryId: number, resolved: boolean) {
+		const { error } = await supabase.rpc("set_entry_resolved", { p_id: entryId, p_resolved: resolved });
+		if (error) throw new Error(error.message);
+		setHistory((current) => current && {
+			...current,
+			entries: current.entries.map((entry) => (entry.id === entryId ? { ...entry, resolved } : entry)),
+		});
+	}
+
 	return (
 		<li className="search-result">
 			<div className="student-result-top">
@@ -193,10 +208,14 @@ function StudentSearchResult({
 											</div>
 											<div className="homework-buttons">
 												<button type="button" className="btn btn-secondary btn-small" aria-label={`View AI entry for ${entry.assignment}`} aria-haspopup="dialog" aria-expanded={activeDialog?.id === entry.id && activeDialog.type === "entry"} aria-controls={activeDialog?.id === entry.id && activeDialog.type === "entry" ? `entry-details-${entry.id}` : undefined} onClick={() => setActiveDialog({ id: entry.id, type: "entry" })}>View entry</button>
-												<button type="button" className="btn btn-secondary btn-small" aria-label={`Act on ${entry.assignment}`} aria-haspopup="dialog" aria-expanded={activeDialog?.id === entry.id && activeDialog.type === "action"} aria-controls={activeDialog?.id === entry.id && activeDialog.type === "action" ? `action-card-${entry.id}` : undefined} onClick={() => setActiveDialog({ id: entry.id, type: "action" })}>Act</button>
+												{entry.resolved ? (
+													<span className="homework-resolved">Resolved</span>
+												) : (
+													<button type="button" className="btn btn-secondary btn-small" aria-label={`Act on ${entry.assignment}`} aria-haspopup="dialog" aria-expanded={activeDialog?.id === entry.id && activeDialog.type === "action"} aria-controls={activeDialog?.id === entry.id && activeDialog.type === "action" ? `action-card-${entry.id}` : undefined} onClick={() => setActiveDialog({ id: entry.id, type: "action" })}>Act</button>
+												)}
 											</div>
 										</div>
-										{activeDialog?.id === entry.id && activeDialog.type === "action" && <ActionCard id={entry.id} assignment={entry.assignment} onClose={() => setActiveDialog(null)} />}
+										{activeDialog?.id === entry.id && activeDialog.type === "action" && <ActionCard id={entry.id} assignment={entry.assignment} resolved={entry.resolved} onResolve={(value) => setEntryResolved(entry.id, value)} onSave={saveAction} onClose={() => setActiveDialog(null)} />}
 										{activeDialog?.id === entry.id && activeDialog.type === "entry" && <EntryDetails entry={entry} studentName={student.full_name} netId={student.net_id} semesterName={entrySemester} author={history.staffNames.get(entry.entered_by) ?? "Unknown staff"} onClose={() => setActiveDialog(null)} />}
 									</li>
 								);
@@ -263,6 +282,16 @@ export default function Home({
 	const visibleStudents = selectedStudentId
 		? students.filter((student) => String(student.id) === selectedStudentId)
 		: students;
+	const showSuggestions =
+		!busy && loaded !== null && !loaded.error && loaded.term !== "" && query.trim() === loaded.term && resultCount > 0 && selectedStudentId === "";
+
+	// Search as the user types (a short pause after the last keystroke), so the matches appear in the dropdown.
+	useEffect(() => {
+		const term = query.trim();
+		if (!term) return;
+		const timer = setTimeout(() => setStudentTerm(term), 250);
+		return () => clearTimeout(timer);
+	}, [query]);
 
 	if (draft) {
 		return (
@@ -289,19 +318,32 @@ export default function Home({
 				<label className="visually-hidden" htmlFor="home-search-input">
 					Search by student name or Net ID
 				</label>
-				<input
-					id="home-search-input"
-					className="home-search-input"
-					type="search"
-					value={query}
-					onChange={(event) => {
-						setQuery(event.target.value);
-						setSelection(null);
-					}}
-					placeholder="Student name or Net ID"
-					maxLength={100}
-					disabled={busy}
-				/>
+				<div className="student-search-field">
+					<input
+						id="home-search-input"
+						className="home-search-input"
+						type="search"
+						value={query}
+						onChange={(event) => {
+							setQuery(event.target.value);
+							setSelection(null);
+						}}
+						placeholder="Student name or Net ID"
+						maxLength={100}
+						autoComplete="off"
+					/>
+					{showSuggestions && (
+						<ul className="student-suggestions" aria-label="Matching students">
+							{students.map((student) => (
+								<li key={student.id}>
+									<button type="button" onClick={() => setSelection({ loaded, id: String(student.id) })}>
+										<strong>{student.full_name}</strong> ({student.net_id}) — {nameOf(student.semester_id)}, lecture {student.lecture_section}{student.lab_section === null ? "" : `, lab ${student.lab_section}`}
+									</button>
+								</li>
+							))}
+						</ul>
+					)}
+				</div>
 				<button className="btn home-search-button" type="submit" disabled={busy}>
 					{busy ? "Searching..." : "Search"}
 				</button>
@@ -311,20 +353,6 @@ export default function Home({
 				<p className="error search-message" role="alert">
 					{error}
 				</p>
-			)}
-
-			{!busy && loaded && !loaded.error && loaded.term !== "" && query.trim() === loaded.term && resultCount > 0 && (
-				<label className="field home-student-select">
-					<span>Choose student</span>
-					<select value={selectedStudentId} onChange={(event) => setSelection({ loaded, id: event.target.value })}>
-						<option value="">Choose a student...</option>
-						{students.map((student) => (
-							<option key={student.id} value={student.id}>
-								{student.full_name} ({student.net_id}) — {nameOf(student.semester_id)}, lecture {student.lecture_section}{student.lab_section === null ? "" : `, lab ${student.lab_section}`}
-							</option>
-						))}
-					</select>
-				</label>
 			)}
 
 			{!busy && loaded !== null && !loaded.error && query.trim() === loaded.term &&

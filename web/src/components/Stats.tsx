@@ -7,6 +7,7 @@ import AssignmentEntries from './AssignmentEntries'
 interface ChartEntry {
   assignment: string
   student_id: number
+  resolved: boolean
 }
 
 interface AssignmentStat {
@@ -17,14 +18,33 @@ interface AssignmentStat {
 interface StatsData {
   assignments: string[]
   charts: Map<number, AssignmentStat[]>
+  totalEntries: number
+  totalResolves: number
+  totalActions: number | null // null when the actions couldn't be loaded
+}
+
+async function loadActionCount(semesterId: number | null): Promise<number | null> {
+  try {
+    const actions = await readAll<{ id: number }>((from, to) =>
+      supabase.rpc('read_actions', semesterId === null ? {} : { p_semester_id: semesterId })
+        .select('id')
+        .range(from, to),
+    )
+    return actions.length
+  } catch {
+    return null
+  }
 }
 
 async function loadStats(semesterId: number | null): Promise<StatsData> {
-  const entries = await readAll<ChartEntry>((from, to) =>
-    supabase.rpc('read_entries', semesterId === null ? {} : { p_semester_id: semesterId })
-      .select('assignment, student_id')
-      .range(from, to),
-  )
+  const [entries, totalActions] = await Promise.all([
+    readAll<ChartEntry>((from, to) =>
+      supabase.rpc('read_entries', semesterId === null ? {} : { p_semester_id: semesterId })
+        .select('assignment, student_id, resolved')
+        .range(from, to),
+    ),
+    loadActionCount(semesterId),
+  ])
 
   const studentSemesters = new Map<number, number>()
   if (semesterId === null && entries.length > 0) {
@@ -62,6 +82,9 @@ async function loadStats(semesterId: number | null): Promise<StatsData> {
   return {
     assignments: [...new Set(entries.map((entry) => entry.assignment))].sort((a, b) => a.localeCompare(b)),
     charts,
+    totalEntries: entries.length,
+    totalResolves: entries.filter((entry) => entry.resolved).length,
+    totalActions,
   }
 }
 
@@ -143,15 +166,27 @@ export default function Stats({ semesters, semesterId }: { semesters: Semester[]
         <p className="muted">No assignments with AI entries in {semesterId === null ? 'any semester' : 'this semester'}.</p>
       ) : (
         <>
-          {assignment === undefined && (
-            <section className="stats-chart" aria-labelledby="stats-chart-heading">
-              <h3 id="stats-chart-heading">AI usage by assignment</h3>
-              <p className="muted">Bars show distinct students with AI entries, from least to most. Assignments without AI entries are not shown.</p>
-              {semesterIds.map((id) => (
-                <SemesterChart key={id} name={semesters.find((semester) => semester.id === id)?.name ?? `Semester #${id}`} assignments={data.charts.get(id) ?? []} />
-              ))}
-            </section>
-          )}
+          <div className="stats-totals" aria-label="Totals">
+            <div className="student-stat">
+              <strong>{data.totalEntries}</strong>
+              <span>Total AI Entries</span>
+            </div>
+            <div className="student-stat">
+              <strong>{data.totalActions ?? '—'}</strong>
+              <span>Total Actions Taken</span>
+            </div>
+            <div className="student-stat">
+              <strong>{data.totalResolves}</strong>
+              <span>Total Resolves</span>
+            </div>
+          </div>
+          <section className="stats-chart" aria-labelledby="stats-chart-heading">
+            <h3 id="stats-chart-heading">AI usage by assignment</h3>
+            <p className="muted">Bars show distinct students with AI entries, from least to most. Assignments without AI entries are not shown.</p>
+            {semesterIds.map((id) => (
+              <SemesterChart key={id} name={semesters.find((semester) => semester.id === id)?.name ?? `Semester #${id}`} assignments={data.charts.get(id) ?? []} />
+            ))}
+          </section>
           <label className="field stats-assignment">
             <span>Homework assignment</span>
             <select value={selectedIndex} onChange={(event) => setSelectedIndex(event.target.value)}>

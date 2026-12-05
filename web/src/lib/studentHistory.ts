@@ -8,6 +8,7 @@ export interface HistoryEntry {
   notes: string | null
   submission_link: string
   entered_by: number
+  resolved: boolean
 }
 
 export interface HistoryAction {

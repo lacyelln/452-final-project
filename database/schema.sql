@@ -66,8 +66,12 @@ create table if not exists public.entry (
   notes           varchar,                         -- the only nullable column
   entered_by      bigint not null default public.current_staff_id() references public.staff(id) on delete restrict,
   date            date not null default current_date,
-  submission_link varchar not null
+  submission_link varchar not null,
+  resolved        boolean not null default false
 );
+
+-- For databases created before the resolved column existed (create table above skips them).
+alter table public.entry add column if not exists resolved boolean not null default false;
 
 -- Something done about a student as a whole (not tied to one assignment), so it is
 -- separate from entries. Deleting a student deletes their actions (cascade).
