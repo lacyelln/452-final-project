@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ACTION_TYPES, type ActionType } from "../lib/action";
 import PopupDialog from "./PopupDialog";
 import SubmitAuthor from "./SubmitAuthor";
 
@@ -7,10 +8,10 @@ export default function ActionCard({ id, assignment, resolved, onResolve, onSave
 	assignment: string;
 	resolved: boolean;
 	onResolve: (resolved: boolean) => Promise<void>;
-	onSave: (description: string) => Promise<void>;
+	onSave: (actionType: ActionType, description: string) => Promise<void>;
 	onClose: () => void;
 }) {
-	const [action, setAction] = useState("");
+	const [action, setAction] = useState<ActionType | "">("");
 	const [otherAction, setOtherAction] = useState("");
 	const [notes, setNotes] = useState("");
 	const [resolveChecked, setResolveChecked] = useState(resolved);
@@ -18,7 +19,8 @@ export default function ActionCard({ id, assignment, resolved, onResolve, onSave
 	const [saving, setSaving] = useState(false);
 	const [actionSaved, setActionSaved] = useState(false); // so a retry after a failed resolve doesn't record the action twice
 	const [saveError, setSaveError] = useState<string | null>(null);
-	const actionText = action === "other" ? otherAction.trim() : action;
+	const selectedAction = ACTION_TYPES.find((option) => option.value === action);
+	const actionText = action === "other" ? otherAction.trim() : selectedAction?.label ?? "";
 	const resolvingNow = resolveChecked && !resolved;
 
 	async function saveAndClose() {
@@ -27,8 +29,8 @@ export default function ActionCard({ id, assignment, resolved, onResolve, onSave
 		setSaveError(null);
 		const description = `${assignment}: ${actionText}${notes.trim() ? ` — ${notes.trim()}` : ""}`;
 		try {
-			if (actionText && !actionSaved) {
-				await onSave(description);
+			if (action && actionText && !actionSaved) {
+				await onSave(action, description);
 				setActionSaved(true);
 			}
 			if (resolveChecked !== resolved) await onResolve(resolveChecked);
@@ -45,12 +47,12 @@ export default function ActionCard({ id, assignment, resolved, onResolve, onSave
 			<p className="notice">Nothing is saved until you press Save and close.</p>
 			<label className="field">
 				<span>Choose an action</span>
-				<select value={action} onChange={(event) => setAction(event.target.value)}>
+				<select value={action} onChange={(event) => {
+					const value = event.target.value;
+					setAction(ACTION_TYPES.find((option) => option.value === value)?.value ?? "");
+				}}>
 					<option value="">Choose an action...</option>
-					<option value="Action 1">Action 1</option>
-					<option value="Action 2">Action 2</option>
-					<option value="Action 3">Action 3</option>
-					<option value="other">Other</option>
+					{ACTION_TYPES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
 				</select>
 			</label>
 			{action === "other" && (
@@ -76,7 +78,7 @@ export default function ActionCard({ id, assignment, resolved, onResolve, onSave
 					<button
 						type="button"
 						className="btn btn-small"
-						disabled={saving || (!actionText && resolveChecked === resolved)}
+						disabled={saving || ((!action || !actionText) && resolveChecked === resolved)}
 						onClick={() => (resolvingNow ? setConfirming(true) : void saveAndClose())}
 					>Save and close</button>
 				</div>

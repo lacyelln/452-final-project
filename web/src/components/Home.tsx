@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Semester } from "../lib/semester";
+import type { ActionType } from "../lib/action";
 import { supabase } from "../lib/supabase";
 import { externalUrl } from "../lib/format";
 import ActionCard from "./ActionCard";
@@ -121,8 +122,12 @@ function StudentSearchResult({
 		return () => { cancelled = true; };
 	}, [selected, student.net_id, semesterId, retryKey]);
 
-	async function saveAction(description: string) {
-		const { error } = await supabase.rpc("create_action", { p_student_id: student.id, p_description: description });
+	async function saveAction(actionType: ActionType, description: string) {
+		const { error } = await supabase.rpc("create_action", {
+			p_student_id: student.id,
+			p_action_type: actionType,
+			p_description: description,
+		});
 		if (error) throw new Error(error.message);
 		setRetryKey((key) => key + 1);
 	}

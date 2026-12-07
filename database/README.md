@@ -63,6 +63,8 @@ node scripts/apply-schema.mjs
 - Adding a staff row by email allows that person to sign in. On first sign-in, a trigger fills in `staff.user_id`.
 - Setting `staff.active = false` removes the person's `auth.users` row (so they can't renew their login) but keeps the staff row, so past entries still show who made them. Staff are deactivated, never deleted: `entry.entered_by` and `action.entered_by` use `on delete restrict`, so you can't delete a `staff` row while there are still entries or actions associated with it.
 
+Actions have an `action_type` enum: `student talked with a TA`, `student talked with a professor`, or `other`. Existing action rows are assigned `other` when this column is added.
+
 ## Not yet tested
 
 None of this has been run against a real Supabase project. Things to verify when it is:

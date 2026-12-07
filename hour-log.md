@@ -22,10 +22,11 @@
 | 12/3 | Lacy | Defining actions and updating that in the program, updating stats page functionality | 2 |
 | 12/3 | Lacy | Set up initial report info | .5 |
 | 12/3 | Lacy | Adjusted search bar and continued working on correcting action cards and updated the database correctly | 2 |
+| 12/6 | Lacy | Updating the database with enums for the action types and researching information about extensions and options for automating actions through gradescope | 3 |
 
 
 **Totals**
 
 - Jack: 22 hours
-- Lacy: 19.5 hours
+- Lacy: 22.5 hours
 - **Everyone: 30 hours**

@@ -4,6 +4,18 @@
 
 begin;
 
+do $$
+begin
+  create type public.action_type as enum (
+    'student talked with a TA',
+    'student talked with a professor',
+    'other'
+  );
+exception
+  when duplicate_object then null;
+end;
+$$;
+
 -- One row per term (e.g. 'Fall 2026').
 -- The three section lists say which section numbers exist this semester. The Canvas import uses
 -- them to tell whether a student's section is a lecture or a lab section, and which are online.
@@ -78,10 +90,14 @@ alter table public.entry add column if not exists resolved boolean not null defa
 create table if not exists public.action (
   id           bigint generated always as identity primary key,
   student_id   bigint not null references public.student(id) on delete cascade,
+  action_type  public.action_type not null default 'other',
   description  varchar not null,
   date         date not null default current_date,
   entered_by   bigint not null default public.current_staff_id() references public.staff(id) on delete restrict
 );
+
+-- Backfill existing databases; existing actions default to the catch-all category.
+alter table public.action add column if not exists action_type public.action_type not null default 'other';
 
 -- Postgres does not index foreign keys automatically. 
 -- Allows fast lookup of "all actions" or "all entries" for a given student

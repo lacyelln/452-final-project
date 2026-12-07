@@ -1,6 +1,6 @@
 -- RPC: Create student action. Called from the client as
---   supabase.rpc('create_action', { p_student_id: 7, p_description: 'Met with student about ...' })
---   supabase.rpc('create_action', { p_student_id: 7, p_description: '...', p_date: '2026-11-20' })
+--   supabase.rpc('create_action', { p_student_id: 7, p_action_type: 'student talked with a TA', p_description: '...' })
+--   supabase.rpc('create_action', { p_student_id: 7, p_action_type: 'other', p_description: '...', p_date: '2026-11-20' })
 -- Returns the new action row. p_date is optional (defaults to today).
 --
 -- Conventions for everything in database/rpc/ are in database/rpc/README.md.
@@ -22,6 +22,7 @@ select private.drop_function_versions('create_action');
 
 create function public.create_action(
   p_student_id  bigint,
+  p_action_type public.action_type,
   p_description text,
   p_date        date default null
 )
@@ -29,13 +30,13 @@ returns public.action
 language sql
 set search_path = ''
 as $$
-  insert into public.action (student_id, description, date)
-  values (p_student_id, nullif(trim(p_description), ''), coalesce(p_date, current_date))
+  insert into public.action (student_id, action_type, description, date)
+  values (p_student_id, p_action_type, nullif(trim(p_description), ''), coalesce(p_date, current_date))
   returning *;
 $$;
 
 -- New functions are executable by everyone by default; narrow that to signed-in users.
-revoke execute on function public.create_action(bigint, text, date) from public, anon;
-grant execute on function public.create_action(bigint, text, date) to authenticated;
+revoke execute on function public.create_action(bigint, public.action_type, text, date) from public, anon;
+grant execute on function public.create_action(bigint, public.action_type, text, date) to authenticated;
 
 commit;
