@@ -74,10 +74,12 @@ export default function AssignmentEntries({
   semesterId,
   semesters,
   entryNotes = false,
+  allowedIds,
 }: {
   searchTerm: string
   semesterId: number | null // the page's semester setting (null = All semesters)
   semesters: Semester[]
+  allowedIds?: Set<number> // only show entries with these ids (the Stats filters)
   entryNotes?: boolean // also show each entry's own note on its row (or an italic "No notes")
 }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
@@ -99,12 +101,13 @@ export default function AssignmentEntries({
   if (loaded.error) return <p className="error" role="alert">Could not load entries: {loaded.error}</p>
 
   const semesterNames = new Map(semesters.map((semester) => [semester.id, semester.name]))
-  const notes = showNotes ? groupNotes(loaded.entries) : []
+  const entries = allowedIds ? loaded.entries.filter((entry) => allowedIds.has(entry.id)) : loaded.entries
+  const notes = showNotes ? groupNotes(entries) : []
 
   return (
     <section className="search-results" aria-live="polite">
-      <h3>AI entries for {searchTerm || '(Untitled assignment)'} ({loaded.entries.length})</h3>
-      {loaded.entries.length === 0 ? (
+      <h3>AI entries for {searchTerm || '(Untitled assignment)'} ({entries.length})</h3>
+      {entries.length === 0 ? (
         <p className="muted">No entries to display</p>
       ) : (
         <>
@@ -128,7 +131,7 @@ export default function AssignmentEntries({
             )}
           </div>
           <ul className="result-list">
-            {loaded.entries.map((entry) => {
+            {entries.map((entry) => {
               const student = loaded.students.get(entry.student_id)
               const url = externalUrl(entry.submission_link)
               const semester =

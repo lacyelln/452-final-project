@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { readAll } from '../lib/readAll'
 import type { Semester } from '../lib/semester'
 import { buildBreakdowns, buildStudentTimeline, type BreakdownItem, type SemesterBreakdowns, type StatsStudent } from '../lib/statsBreakdowns'
 import { formatDate, formatShortDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import AssignmentEntries from './AssignmentEntries'
+import CheckboxDropdown from './CheckboxDropdown'
+import DatePicker from './DatePicker'
 import Dropdown from './Dropdown'
 
 interface ChartEntry {
+  id: number
   assignment: string
   student_id: number
   resolved: boolean
@@ -19,34 +22,52 @@ interface AssignmentStat {
   studentCount: number
 }
 
+// Everything the page loads; the filters are applied to this in the browser.
+interface RawStats {
+  entries: ChartEntry[]
+  students: StatsStudent[]
+  actions: { student_id: number; date: string }[] | null // null when the actions couldn't be loaded
+}
+
 interface StatsData {
   assignments: string[]
   charts: Map<number, AssignmentStat[]>
   breakdowns: Map<number, SemesterBreakdowns>
   timeline: { date: string; count: number }[]
+  entryIds: Set<number> // the entries that pass the filters
   totalEntries: number
   totalResolves: number
-  totalActions: number | null // null when the actions couldn't be loaded
+  totalActions: number | null
 }
 
-async function loadActionCount(semesterId: number | null): Promise<number | null> {
+interface Filters {
+  from: string // yyyy-mm-dd, '' = no start
+  to: string // '' = no end
+  lectures: number[] | null // null = every lecture section
+  labs: number[] | null // null = every lab section; NO_LAB stands for students without a lab
+  attendance: 'all' | 'online' | 'inPerson'
+}
+
+const NO_LAB = -1
+const NO_FILTERS: Filters = { from: '', to: '', lectures: null, labs: null, attendance: 'all' }
+
+async function loadActions(semesterId: number | null): Promise<RawStats['actions']> {
   try {
-    const actions = await readAll<{ id: number }>((from, to) =>
+    return await readAll<{ student_id: number; date: string }>((from, to) =>
       supabase.rpc('read_actions', semesterId === null ? {} : { p_semester_id: semesterId })
-        .select('id')
+        .select('student_id, date')
         .range(from, to),
     )
-    return actions.length
   } catch {
     return null
   }
 }
 
-async function loadStats(semesterId: number | null): Promise<StatsData> {
-  const [entries, students, totalActions] = await Promise.all([
+async function loadStats(semesterId: number | null): Promise<RawStats> {
+  const [entries, students, actions] = await Promise.all([
     readAll<ChartEntry>((from, to) =>
       supabase.rpc('read_entries', semesterId === null ? {} : { p_semester_id: semesterId })
-        .select('assignment, student_id, resolved, date')
+        .select('id, assignment, student_id, resolved, date')
         .range(from, to),
     ),
     readAll<StatsStudent>((from, to) =>
@@ -54,8 +75,21 @@ async function loadStats(semesterId: number | null): Promise<StatsData> {
         .select('id, net_id, semester_id, lecture_section, lab_section, online')
         .range(from, to),
     ),
-    loadActionCount(semesterId),
+    loadActions(semesterId),
   ])
+  return { entries, students, actions }
+}
+
+function computeStats(raw: RawStats, filters: Filters, semesterId: number | null): StatsData {
+  const inDates = (date: string) => (!filters.from || date >= filters.from) && (!filters.to || date <= filters.to)
+  const students = raw.students.filter((student) =>
+    (filters.lectures === null || filters.lectures.includes(student.lecture_section)) &&
+    (filters.labs === null || filters.labs.includes(student.lab_section ?? NO_LAB)) &&
+    (filters.attendance === 'all' || student.online === (filters.attendance === 'online')),
+  )
+  const studentIds = new Set(students.map((student) => student.id))
+  const entries = raw.entries.filter((entry) => studentIds.has(entry.student_id) && inDates(entry.date))
+  const actions = raw.actions?.filter((action) => studentIds.has(action.student_id) && inDates(action.date)) ?? null
 
   const breakdowns = buildBreakdowns(students, entries)
   const studentSemesters = new Map(students.map((student) => [student.id, student.semester_id]))
@@ -69,19 +103,19 @@ async function loadStats(semesterId: number | null): Promise<StatsData> {
       assignments = new Map()
       groups.set(entrySemester, assignments)
     }
-    let students = assignments.get(entry.assignment)
-    if (!students) {
-      students = new Set()
-      assignments.set(entry.assignment, students)
+    let studentSet = assignments.get(entry.assignment)
+    if (!studentSet) {
+      studentSet = new Set()
+      assignments.set(entry.assignment, studentSet)
     }
-    students.add(entry.student_id)
+    studentSet.add(entry.student_id)
   }
 
   const charts = new Map<number, AssignmentStat[]>()
   for (const [id, assignments] of groups) {
-    charts.set(id, [...assignments].map(([assignment, students]) => ({
+    charts.set(id, [...assignments].map(([assignment, studentSet]) => ({
       assignment,
-      studentCount: students.size,
+      studentCount: studentSet.size,
     })).sort((a, b) => a.studentCount - b.studentCount || a.assignment.localeCompare(b.assignment)))
   }
   return {
@@ -89,9 +123,10 @@ async function loadStats(semesterId: number | null): Promise<StatsData> {
     charts,
     breakdowns,
     timeline: buildStudentTimeline(entries, students),
+    entryIds: new Set(entries.map((entry) => entry.id)),
     totalEntries: entries.length,
     totalResolves: entries.filter((entry) => entry.resolved).length,
-    totalActions,
+    totalActions: actions === null ? null : actions.length,
   }
 }
 
@@ -205,7 +240,8 @@ function SemesterChart({
 }
 
 export default function Stats({ semesters, semesterId }: { semesters: Semester[]; semesterId: number | null }) {
-  const [data, setData] = useState<StatsData | null>(null)
+  const [raw, setRaw] = useState<RawStats | null>(null)
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [selected, setSelected] = useState<string | null>(null) // the chosen assignment, from the dropdown or a bar
   const [error, setError] = useState<string | null>(null)
   const [retryKey, setRetryKey] = useState(0)
@@ -214,7 +250,7 @@ export default function Stats({ semesters, semesterId }: { semesters: Semester[]
   useEffect(() => {
     let cancelled = false
     loadStats(semesterId).then(
-      (result) => { if (!cancelled) setData(result) },
+      (result) => { if (!cancelled) setRaw(result) },
       (loadError: unknown) => {
         if (!cancelled) setError(loadError instanceof Error ? loadError.message : 'Unable to load assignments.')
       },
@@ -222,19 +258,40 @@ export default function Stats({ semesters, semesterId }: { semesters: Semester[]
     return () => { cancelled = true }
   }, [semesterId, retryKey])
 
-  const summary = data !== null && data.assignments.length > 0 ? summarize(data) : null
-  const assignment = selected !== null && data?.assignments.includes(selected) ? selected : undefined
+  const lectureOptions = useMemo(() =>
+    [...new Set((raw?.students ?? []).map((student) => student.lecture_section))].sort((a, b) => a - b)
+      .map((value) => ({ value, label: `Lecture ${value}` })), [raw])
+  const labOptions = useMemo(() => {
+    const students = raw?.students ?? []
+    const labs = [...new Set(students.flatMap((student) => student.lab_section === null ? [] : [student.lab_section]))].sort((a, b) => a - b)
+      .map((value) => ({ value, label: `Lab ${value}` }))
+    return students.some((student) => student.lab_section === null) ? [...labs, { value: NO_LAB, label: 'No lab' }] : labs
+  }, [raw])
+  const data = useMemo(() => {
+    if (raw === null) return null
+    try {
+      return computeStats(raw, filters, semesterId)
+    } catch (computeError) {
+      return computeError instanceof Error ? computeError : new Error('Unable to compute stats.')
+    }
+  }, [raw, filters, semesterId])
+  const filtered = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS)
+  const attendanceLabels = ['Online + in person', 'Online only', 'In person only']
+  const attendanceValues: Filters['attendance'][] = ['all', 'online', 'inPerson']
+
+  const summary = data !== null && !(data instanceof Error) && data.assignments.length > 0 ? summarize(data) : null
+  const assignment = selected !== null && data !== null && !(data instanceof Error) && data.assignments.includes(selected) ? selected : undefined
   // Dropdown options: a placeholder first, then every assignment (so option i is assignment i - 1).
   const options = [
     { label: 'Choose an assignment...' },
-    ...(data?.assignments ?? []).map((name) => ({ label: name || '(Untitled assignment)' })),
+    ...(data !== null && !(data instanceof Error) ? data.assignments : []).map((name) => ({ label: name || '(Untitled assignment)' })),
   ]
-  const selectedOption = assignment === undefined ? 0 : data!.assignments.indexOf(assignment) + 1
+  const selectedOption = assignment === undefined ? 0 : (data as StatsData).assignments.indexOf(assignment) + 1
   const semesterName = semesters.find((semester) => semester.id === semesterId)?.name ?? 'All semesters'
   const semesterIds = semesterId === null
-    ? [...semesters.map((semester) => semester.id), ...new Set([...(data?.charts.keys() ?? []), ...(data?.breakdowns.keys() ?? [])].filter((id) => !semesters.some((semester) => semester.id === id)))]
+    ? [...semesters.map((semester) => semester.id), ...new Set([...(data instanceof Error ? [] : data?.charts.keys() ?? []), ...(data instanceof Error ? [] : data?.breakdowns.keys() ?? [])].filter((id) => !semesters.some((semester) => semester.id === id)))]
     : [semesterId]
-  const timelineMax = data?.timeline.reduce((max, point) => Math.max(max, point.count), 0) ?? 0
+  const timelineMax = data === null || data instanceof Error ? 0 : data.timeline.reduce((max, point) => Math.max(max, point.count), 0)
 
   return (
     <div className="stats-page">
@@ -242,11 +299,12 @@ export default function Stats({ semesters, semesterId }: { semesters: Semester[]
         <h2>Assignment Stats</h2>
         <p className="muted">Semester: {semesterName}</p>
       </header>
-      {error ? (
+      {error || data instanceof Error ? (
         <div className="stats-error">
-          <p className="error" role="alert">Could not load chart and assignments: {error}</p>
+          <p className="error" role="alert">Could not load chart and assignments: {error ?? (data as Error).message}</p>
           <button type="button" className="btn btn-secondary btn-small" onClick={() => {
             setError(null)
+            setRaw(null)
             setRetryKey((key) => key + 1)
           }}>Try again</button>
         </div>
@@ -254,6 +312,36 @@ export default function Stats({ semesters, semesterId }: { semesters: Semester[]
         <p className="muted" role="status">Loading assignments...</p>
       ) : (
         <>
+          <section className="stats-filters" aria-label="Filters">
+            <div className="filter-row">
+              <div className="field">
+                <span>From</span>
+                <DatePicker label="From" value={filters.from} max={filters.to || undefined} onChange={(from) => setFilters({ ...filters, from })} />
+              </div>
+              <div className="field">
+                <span>To</span>
+                <DatePicker label="To" value={filters.to} min={filters.from || undefined} onChange={(to) => setFilters({ ...filters, to })} />
+              </div>
+              <div className="field">
+                <span>Online / in person</span>
+                <Dropdown
+                  options={attendanceLabels.map((label) => ({ label }))}
+                  value={attendanceValues.indexOf(filters.attendance)}
+                  onChange={(index) => setFilters({ ...filters, attendance: attendanceValues[index] })}
+                  label="Online or in person"
+                />
+              </div>
+              <div className="field">
+                <span>Lecture sections</span>
+                <CheckboxDropdown label="Lecture sections" options={lectureOptions} selected={filters.lectures} onChange={(lectures) => setFilters({ ...filters, lectures })} />
+              </div>
+              <div className="field">
+                <span>Lab sections</span>
+                <CheckboxDropdown label="Lab sections" options={labOptions} selected={filters.labs} onChange={(labs) => setFilters({ ...filters, labs })} />
+              </div>
+              {filtered && <button type="button" className="btn btn-secondary btn-small" onClick={() => setFilters(NO_FILTERS)}>Clear filters</button>}
+            </div>
+          </section>
           <div className="stats-totals" aria-label="Totals">
             <div className="student-stat">
               <strong>{data.totalEntries}</strong>
@@ -343,7 +431,7 @@ export default function Stats({ semesters, semesterId }: { semesters: Semester[]
           )}
         </>
       )}
-      {assignment !== undefined && <AssignmentEntries searchTerm={assignment} semesterId={semesterId} semesters={semesters} entryNotes />}
+      {assignment !== undefined && data !== null && !(data instanceof Error) && <AssignmentEntries searchTerm={assignment} semesterId={semesterId} semesters={semesters} entryNotes allowedIds={data.entryIds} />}
     </div>
   )
 }
