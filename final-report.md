@@ -35,9 +35,10 @@ Action card UI rough draft drawing
 1- I learned a lot thinking through how to account for authentication and FERPA rules. Due to our assignment containing private information we had to rethink how we wanted to store information, how to make the application available to TA's and what all we wanted to take the time to include in our application. I was able to review and solidify my undstanting of RLS policies. Our policies restrict database access to active staff, so someone who is no longer active cannot access our data. We decided to manually add each other into the database because right now you have to be an active member to add other people. After discussion, we decided it would be best to have a manager and a staff role and give the manager the ability to manage these things. They will be in charge of adding new TA's or deleting the old staff members. This would be for the professor. It took some discussion and figuring out how we wanted to really organize the application but we had numerous discussions around security, authentication, and who can view what. It really helped me understand how important these conversations and solidify some other concepts like RSL policies, two-step authentication, etc.
 
 
-2- 
+2- I got more experience with Supabase. In other applications I have always been able to update tables or verify data is going into my database just through the terminal. In this application I had to actually go into Supabase and verify table additions or real entries were actually being saved in the database and not just temporarily on the front end. I used the Supabase SQL Editor which gave me more experience understanding the queries I was using and validating the output. 
 
-3- 
+
+3- This application was really good to understand how important it is to design in mind for the users and how little of details need to be discussed when you're working on the same application as another developer. Jack and I had some issues communicating exactly what we were working on at the beginning, so a few times I either over wrote his work or he overwrote mine or we were both working on the same thing. We also had differing images of how the website would look in our heads so we had to take time together to sit and draw it out and draw how we wanted the information flow (can be seen in the workflow^). I think this was really valuable and helped me practice communicating my ideas and designs. In the end a lot of things have been redone multiple times because what's easiest for the user might not be what's easiest to code and we couldn't get a good feel for how certain things would appear (like the stats page) until we started implementing ones we wanted to see, and had to make adjustments. 
 
 ---
 
@@ -55,6 +56,13 @@ Our project does not integrate with AI. The statistics are pulled from the datab
 
 
 ## How did you use AI to build your project?
+
+### Lacy:
+
+
+---
+
+### Jack: 
 
 
 ## Why this project is interesting to you
