@@ -64,3 +64,6 @@ Our project does not integrate with AI. The statistics are pulled from the datab
 ---
 
 ### Jack:
+
+
+## Explanation of failover strategy, scaling, performance, authentication, concurrency (if applicable)
