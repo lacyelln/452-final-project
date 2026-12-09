@@ -6,6 +6,7 @@ import Home from './Home'
 import SemesterPicker from './SemesterPicker'
 import SettingsModal from './SettingsModal'
 import Stats from './Stats'
+import TAStats from './TAStats'
 import Testing from './Testing'
 
 // The Testing tab (a tool for trying the rpc functions) is hidden for now.
@@ -83,7 +84,7 @@ export default function Authenticated() {
 
       <nav className="site-navigation" aria-label="Main navigation">
         <button type="button" aria-current={tab === 'home' ? 'page' : undefined} onClick={() => navigateTo('home')}>Home</button>
-        <button type="button" aria-current={tab === 'stats' ? 'page' : undefined} onClick={() => navigateTo('stats')}>Stats</button>
+        <button type="button" aria-current={tab === 'stats' ? 'page' : undefined} onClick={() => navigateTo('stats')}>Assignment Stats</button>
         <button type="button" aria-current={tab === 'ta-stats' ? 'page' : undefined} onClick={() => navigateTo('ta-stats')}>TA Stats</button>
         {SHOW_TESTING && (
           <button type="button" aria-current={tab === 'testing' ? 'page' : undefined} onClick={() => setTab('testing')}>Testing</button>
@@ -100,13 +101,7 @@ export default function Authenticated() {
           ) : tab === 'stats' ? (
             <Stats key={semesterId ?? 'all'} semesters={semesters} semesterId={semesterId} />
           ) : tab === 'ta-stats' ? (
-            <div className="draft-page">
-              <header>
-                <h2>TA Stats</h2>
-                <p className="muted">Semester: {semesters.find((semester) => semester.id === semesterId)?.name ?? 'All semesters'}</p>
-              </header>
-              <p className="notice">Draft preview only. TA statistics are not calculated yet.</p>
-            </div>
+            <TAStats key={semesterId ?? 'all'} semesters={semesters} semesterId={semesterId} />
           ) : (
             <Home semesters={semesters} semesterId={semesterId} refreshKey={studentsVersion} />
           )}

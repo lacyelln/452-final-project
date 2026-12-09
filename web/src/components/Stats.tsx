@@ -188,7 +188,7 @@ export default function Stats({ semesters, semesterId }: { semesters: Semester[]
   return (
     <div className="stats-page">
       <header>
-        <h2>Stats</h2>
+        <h2>Assignment Stats</h2>
         <p className="muted">Semester: {semesterName}</p>
       </header>
       {error ? (
