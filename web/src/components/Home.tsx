@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Semester } from "../lib/semester";
 import type { ActionType } from "../lib/action";
+import { readAll } from "../lib/readAll";
 import { supabase } from "../lib/supabase";
 import { externalUrl } from "../lib/format";
 import ActionCard from "./ActionCard";
@@ -19,7 +20,7 @@ interface StudentResult {
 	online: boolean;
 }
 
-const RESULT_LIMIT = 50;
+const RESULT_LIMIT = 50; // students per page, and the most the as-you-type dropdown lists
 
 // Alphabetical by full name (ignoring case); the same name in several semesters lists the newest first.
 function sortStudents(students: StudentResult[]): StudentResult[] {
@@ -29,32 +30,27 @@ function sortStudents(students: StudentResult[]): StudentResult[] {
 	);
 }
 
-// Students for the chosen semester (or every semester when semester is null). An empty term
-// lists everyone; otherwise it matches the term as a name or as a Net ID. All through read_students.
+// Every matching student for the chosen semester (or every semester when semester is null). An
+// empty term lists everyone; otherwise it matches the term as a name or as a Net ID. All through
+// read_students, a page at a time so a long list isn't cut off by the API's row cap.
 async function fetchStudents(
 	term: string,
 	semester: number | null,
 ): Promise<{ students: StudentResult[]; error: string | null }> {
 	const scope = semester === null ? {} : { p_semester_id: semester };
+	const read = (filter: object) =>
+		readAll<StudentResult>((from, to) => supabase.rpc("read_students", { ...scope, ...filter }).range(from, to));
 
-	if (!term) {
-		const { data, error } = await supabase.rpc("read_students", scope);
-		if (error) return { students: [], error: error.message };
-		return { students: sortStudents((data ?? []) as StudentResult[]), error: null };
+	try {
+		if (!term) return { students: sortStudents(await read({})), error: null };
+
+		const [byName, byNetId] = await Promise.all([read({ p_full_name: term }), read({ p_net_id: term })]);
+		const students = new Map<number, StudentResult>();
+		for (const student of [...byName, ...byNetId]) students.set(student.id, student);
+		return { students: sortStudents([...students.values()]), error: null };
+	} catch (error) {
+		return { students: [], error: error instanceof Error ? error.message : "Unable to load students." };
 	}
-
-	const [byName, byNetId] = await Promise.all([
-		supabase.rpc("read_students", { ...scope, p_full_name: term }).limit(RESULT_LIMIT),
-		supabase.rpc("read_students", { ...scope, p_net_id: term }).limit(RESULT_LIMIT),
-	]);
-	if (byName.error) return { students: [], error: byName.error.message };
-	if (byNetId.error) return { students: [], error: byNetId.error.message };
-
-	const students = new Map<number, StudentResult>();
-	for (const student of [...(byName.data ?? []), ...(byNetId.data ?? [])] as StudentResult[]) {
-		students.set(student.id, student);
-	}
-	return { students: sortStudents([...students.values()]), error: null };
 }
 
 interface StaffRow {
@@ -254,6 +250,8 @@ export default function Home({
 	const [query, setQuery] = useState("");
 	const [studentTerm, setStudentTerm] = useState(""); // the submitted student search ('' = everyone)
 	const [loaded, setLoaded] = useState<Loaded | null>(null);
+	const [listed, setListed] = useState(false); // Enter was pressed: list every match below the search bar
+	const [pageState, setPageState] = useState({ key: "", page: 0 }); // which page of the list, for one search
 	const [selection, setSelection] = useState<{ loaded: Loaded; id: string } | null>(null);
 	const [draft, setDraft] = useState<{ page: "entry" | "action"; student: StudentResult; semesterId: number | null } | null>(null);
 
@@ -276,6 +274,8 @@ export default function Home({
 	function search(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		setSelection(null);
+		setListed(true);
+		setPageState({ key: "", page: 0 });
 		setStudentTerm(query.trim());
 	}
 
@@ -284,11 +284,13 @@ export default function Home({
 	const students = loaded?.error ? [] : (loaded?.students ?? []);
 	const resultCount = students.length;
 	const selectedStudentId = selection?.loaded === loaded ? selection.id : "";
+	const pageCount = Math.max(1, Math.ceil(resultCount / RESULT_LIMIT));
+	const page = Math.min(pageState.key === requestKey ? pageState.page : 0, pageCount - 1);
 	const visibleStudents = selectedStudentId
 		? students.filter((student) => String(student.id) === selectedStudentId)
-		: students;
+		: students.slice(page * RESULT_LIMIT, (page + 1) * RESULT_LIMIT);
 	const showSuggestions =
-		!busy && loaded !== null && !loaded.error && loaded.term !== "" && query.trim() === loaded.term && resultCount > 0 && selectedStudentId === "";
+		!busy && loaded !== null && !loaded.error && loaded.term !== "" && query.trim() === loaded.term && resultCount > 0 && selectedStudentId === "" && !listed;
 
 	// Search as the user types (a short pause after the last keystroke), so the matches appear in the dropdown.
 	useEffect(() => {
@@ -332,6 +334,7 @@ export default function Home({
 						onChange={(event) => {
 							setQuery(event.target.value);
 							setSelection(null);
+							setListed(false);
 						}}
 						placeholder="Student name or Net ID"
 						maxLength={100}
@@ -339,7 +342,7 @@ export default function Home({
 					/>
 					{showSuggestions && (
 						<ul className="student-suggestions" aria-label="Matching students">
-							{students.map((student) => (
+							{students.slice(0, RESULT_LIMIT).map((student) => (
 								<li key={student.id}>
 									<button type="button" onClick={() => setSelection({ loaded, id: String(student.id) })}>
 										<strong>{student.full_name}</strong> ({student.net_id}) — {nameOf(student.semester_id)}, lecture {student.lecture_section}{student.lab_section === null ? "" : `, lab ${student.lab_section}`}
@@ -361,7 +364,7 @@ export default function Home({
 			)}
 
 			{!busy && loaded !== null && !loaded.error && query.trim() === loaded.term &&
-				(loaded.term === "" || resultCount === 0 || selectedStudentId !== "") && (
+				(loaded.term === "" || resultCount === 0 || selectedStudentId !== "" || listed) && (
 				<section className="search-results" aria-live="polite">
 					<h3>
 						{selectedStudentId
@@ -370,9 +373,7 @@ export default function Home({
 							? "No results found"
 							: loaded.term === ""
 								? `${loaded.semesterId === null ? "All students" : `Students in ${nameOf(loaded.semesterId)}`} (${resultCount})`
-								: resultCount === RESULT_LIMIT
-									? `Showing up to ${RESULT_LIMIT} results`
-									: `${resultCount} result${resultCount === 1 ? "" : "s"}`}
+								: `${resultCount} result${resultCount === 1 ? "" : "s"}`}
 					</h3>
 
 					{resultCount > 0 && (
@@ -390,6 +391,31 @@ export default function Home({
 								/>
 							))}
 						</ul>
+					)}
+
+					{!selectedStudentId && pageCount > 1 && (
+						<nav className="pagination" aria-label="Student results pages">
+							<button
+								type="button"
+								className="btn btn-secondary btn-small"
+								disabled={page === 0}
+								onClick={() => setPageState({ key: requestKey, page: page - 1 })}
+							>
+								Previous
+							</button>
+							<span>
+								Page {page + 1} of {pageCount} (showing {page * RESULT_LIMIT + 1}–
+								{Math.min((page + 1) * RESULT_LIMIT, resultCount)} of {resultCount})
+							</span>
+							<button
+								type="button"
+								className="btn btn-secondary btn-small"
+								disabled={page >= pageCount - 1}
+								onClick={() => setPageState({ key: requestKey, page: page + 1 })}
+							>
+								Next
+							</button>
+						</nav>
 					)}
 				</section>
 			)}
