@@ -75,6 +75,7 @@ Action card UI rough draft drawing
     - [ ] Do everything at once
     - [ ] Add TA stats
     - [ ] Add a check so two TA's can't add an entry for one student on the same student (incase there is a miscommunication) -> each student gets one entry per assignment
+    - [ ] A staff/admin page to manage TA's and view TA stats (maybe they can determine whether TA stats are available for everyone else or not)
     - [ ] Seed data and test
     - [ ] PRESENT ON DEC 2
     
