@@ -59,6 +59,7 @@ Our project does not integrate with AI. The statistics are pulled from the datab
 
 ### Lacy:
 
+I used AI in a variety of ways. I asked a lot of questions about Supabase, set up and figuring out the best way to add something to an already build database. AI generated seed user data for us as well. AI did a lot of the little UI fixes for us. We designed how we wanted it to look and thanks to AI were able to see it quickly and then decide if we liked it or wanted to change it. AI handled some of the button work for me and helped me generate queries to find out if the data I changed was really being saved in Supabase or not. After having AI help generate code I would also use it to explain what it just did to verify it followed instructions and built new additions using the right variables and saving in the right places.
 
 ---
 
@@ -68,6 +69,8 @@ Our project does not integrate with AI. The statistics are pulled from the datab
 ## Why this project is interesting to you
 
 ### Lacy:
+
+This project is interesting to me because it has a real use. I was a CS TA and the only reason I was happy to discontinue was because of student AI misuse. It was really disheartening to see when that was my whole purpose for working there, to help students understand how to write code. (Other than AI use I loved being a TA). When I was working there we were still trying to figure out how to best keep track of AI use and what to do about it when it happened. At first we just flagged it and didn't change their grades, and then each semester the professors have been trying new approaches. Building something to keep all of the data secure, easy to access, and review has real benefits to understanding what to do to lower the AI use. Perhaps certain assignments are too hard, or certain units, or certain professors, or certain TA's love grading harshly on AI, but being able to see any trends can help adjust curriculum or teaching so we can do our part as well. It also keeps track of how many students are using it through the whole class and not learning anything or if there are any students who only used it once and came in and tried to work it out with a TA. Keeping track of the "actions" and the "entries" also helps speak for the student and help TA's understand the history they're coming to us with. It was also a relatively simple project that could help solidify my skills and help me gain more experience with app development and practical skills that will be useful to my career as a software engineer. 
 
 ---
 
