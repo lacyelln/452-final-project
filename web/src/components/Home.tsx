@@ -7,6 +7,7 @@ import { externalUrl, formatDate } from "../lib/format";
 import ActionCard from "./ActionCard";
 import DraftPage from "./DraftPage";
 import EntryDetails from "./EntryDetails";
+import EntryCard from "./EntryCard";
 import HoverTip from "./HoverTip";
 import { loadStudentHistory, type History } from "../lib/studentHistory";
 
@@ -102,6 +103,7 @@ function StudentSearchResult({
 }) {
 	const [open, setOpen] = useState(selected); // the details drop down (a student picked from the suggestions starts open)
 	const [everOpened, setEverOpened] = useState(selected); // the details load and build on first open, then stay so they can animate shut
+	const [view, setView] = useState<"split" | "timeline">("split"); // entries and actions side by side in lists, or mixed on one timeline
 	const [history, setHistory] = useState<History | null>(null);
 	const [historyError, setHistoryError] = useState<string | null>(null);
 	const [retryKey, setRetryKey] = useState(0);
@@ -176,6 +178,12 @@ function StudentSearchResult({
 			<div id={panelId} className={open ? "reveal open" : "reveal"} inert={!open}>
 			<div className="reveal-inner">
 			{everOpened && (
+				<div className="view-toggle" role="group" aria-label="How to show entries and actions">
+					<button type="button" className={view === "split" ? "active" : undefined} aria-pressed={view === "split"} onClick={() => setView("split")}>Split view</button>
+					<button type="button" className={view === "timeline" ? "active" : undefined} aria-pressed={view === "timeline"} onClick={() => setView("timeline")}>Timeline</button>
+				</div>
+			)}
+			{everOpened && (
 				<div className="student-summary" aria-label="Student AI activity" aria-live="polite">
 					<div className="student-summary-columns">
 						<div className="student-stat">
@@ -202,7 +210,43 @@ function StudentSearchResult({
 					) : null}
 				</div>
 			)}
-			{everOpened && history && (
+			{everOpened && history && view === "timeline" && (
+				<section className="student-homework">
+					<h4>Timeline (oldest to newest)</h4>
+					{history.entries.length + history.actions.length === 0 ? (
+						<p className="muted">No entries or actions to display.</p>
+					) : (
+						<ul className="timeline">
+							{[
+								...history.entries.map((entry) => ({ kind: "entry" as const, date: entry.date, id: entry.id, entry })),
+								...history.actions.map((action) => ({ kind: "action" as const, date: action.date, id: action.id, action })),
+							]
+								.sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)
+								.map((item) =>
+									item.kind === "entry" ? (
+										<EntryCard
+											key={`entry-${item.id}`}
+											className="timeline-entry"
+											assignment={item.entry.assignment}
+											date={item.entry.date}
+											semester={showSemester ? history.semesterByStudent.get(item.entry.student_id) : undefined}
+											submissionLink={item.entry.submission_link}
+											notes={item.entry.notes}
+											author={history.staffNames.get(item.entry.entered_by) ?? "Unknown staff"}
+										/>
+									) : (
+										<li key={`action-${item.id}`} className="timeline-action">
+											<strong>Action</strong>
+											<span>{formatDate(item.date)}</span>
+											<p>{item.action.description}</p>
+										</li>
+									),
+								)}
+						</ul>
+					)}
+				</section>
+			)}
+			{everOpened && history && view === "split" && (
 				<section className="student-homework">
 					<h4>Homework</h4>
 					{history.entries.length === 0 ? (
@@ -244,7 +288,7 @@ function StudentSearchResult({
 					)}
 				</section>
 			)}
-			{everOpened && history && (
+			{everOpened && history && view === "split" && (
 				<section className="student-homework">
 					<h4>Actions</h4>
 					{history.actions.length === 0 ? (

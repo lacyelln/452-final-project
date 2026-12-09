@@ -9,14 +9,15 @@ interface Props {
   notes?: string | null
   student?: { full_name: string; net_id: string } // pass it where the student isn't already obvious
   author: string // who wrote the entry
+  className?: string
 }
 
 // One AI-use entry as a fixed-size card. Rendered inside a <ul className="history-list">.
-export default function EntryCard({ assignment, date, semester, submissionLink, notes, student, author }: Props) {
+export default function EntryCard({ assignment, date, semester, submissionLink, notes, student, author, className }: Props) {
   const url = externalUrl(submissionLink)
 
   return (
-    <li>
+    <li className={className}>
       <div className="history-card-top">
         <strong>{assignment}</strong>
         {url && (
