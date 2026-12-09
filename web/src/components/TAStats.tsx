@@ -122,8 +122,8 @@ function StaffRowCard({
           See more <span aria-hidden="true" className="ta-chevron">▾</span>
         </button>
       </div>
-      <div id={panelId} className={open ? 'ta-reveal open' : 'ta-reveal'} inert={!open}>
-        <div className="ta-reveal-inner">
+      <div id={panelId} className={open ? 'reveal open' : 'reveal'} inert={!open}>
+        <div className="reveal-inner">
           {rendered && (
             <div className="student-history ta-history">
               <section>

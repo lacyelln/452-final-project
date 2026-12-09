@@ -3,7 +3,7 @@ import type { Semester } from "../lib/semester";
 import type { ActionType } from "../lib/action";
 import { readAll } from "../lib/readAll";
 import { supabase } from "../lib/supabase";
-import { externalUrl } from "../lib/format";
+import { externalUrl, formatDate } from "../lib/format";
 import ActionCard from "./ActionCard";
 import DraftPage from "./DraftPage";
 import EntryDetails from "./EntryDetails";
@@ -100,14 +100,17 @@ function StudentSearchResult({
 	selected: boolean;
 	onAdd: (page: "entry" | "action") => void;
 }) {
+	const [open, setOpen] = useState(selected); // the details drop down (a student picked from the suggestions starts open)
+	const [everOpened, setEverOpened] = useState(selected); // the details load and build on first open, then stay so they can animate shut
 	const [history, setHistory] = useState<History | null>(null);
 	const [historyError, setHistoryError] = useState<string | null>(null);
 	const [retryKey, setRetryKey] = useState(0);
 	const [activeDialog, setActiveDialog] = useState<{ id: number; type: "entry" | "action" } | null>(null);
+	const panelId = `student-details-${student.id}`;
 	const details = [showSemester && semesterName, student.online && "Online"].filter(Boolean).join(" · ");
 
 	useEffect(() => {
-		if (!selected) return;
+		if (!everOpened) return;
 		let cancelled = false;
 		loadStudentHistory(student.net_id, semesterId).then(
 			(result) => { if (!cancelled) setHistory(result); },
@@ -116,7 +119,12 @@ function StudentSearchResult({
 			},
 		);
 		return () => { cancelled = true; };
-	}, [selected, student.net_id, semesterId, retryKey]);
+	}, [everOpened, student.net_id, semesterId, retryKey]);
+
+	function toggle() {
+		setEverOpened(true);
+		setOpen((current) => !current);
+	}
 
 	async function saveAction(actionType: ActionType, description: string) {
 		const { error } = await supabase.rpc("create_action", {
@@ -139,7 +147,7 @@ function StudentSearchResult({
 
 	return (
 		<li className="search-result">
-			<div className="student-result-top">
+			<div className="student-result-top clickable" onClick={toggle}>
 				<div className="student-result-info">
 					<strong>{student.full_name}</strong>
 					<span className="student-netid">(netId: {student.net_id})</span>
@@ -155,8 +163,19 @@ function StudentSearchResult({
 					)}
 					{details && <span>{details}</span>}
 				</div>
+				<button
+					type="button"
+					className="btn btn-secondary btn-small ta-toggle"
+					aria-expanded={open}
+					aria-controls={panelId}
+					aria-label={`See more about ${student.full_name}, ${student.net_id}`}
+				>
+					See more <span aria-hidden="true" className="ta-chevron">▾</span>
+				</button>
 			</div>
-			{selected && (
+			<div id={panelId} className={open ? "reveal open" : "reveal"} inert={!open}>
+			<div className="reveal-inner">
+			{everOpened && (
 				<div className="student-summary" aria-label="Student AI activity" aria-live="polite">
 					<div className="student-summary-columns">
 						<div className="student-stat">
@@ -183,7 +202,7 @@ function StudentSearchResult({
 					) : null}
 				</div>
 			)}
-			{selected && history && (
+			{everOpened && history && (
 				<section className="student-homework">
 					<h4>Homework</h4>
 					{history.entries.length === 0 ? (
@@ -225,6 +244,28 @@ function StudentSearchResult({
 					)}
 				</section>
 			)}
+			{everOpened && history && (
+				<section className="student-homework">
+					<h4>Actions</h4>
+					{history.actions.length === 0 ? (
+						<p className="muted">No actions to display.</p>
+					) : (
+						<ul className="homework-list">
+							{history.actions.map((action) => (
+								<li key={action.id}>
+									<div className="homework-info">
+										<strong>{formatDate(action.date)}</strong>
+										{showSemester && <span>{history.semesterByStudent.get(action.student_id)}</span>}
+										<span>{action.description}</span>
+									</div>
+								</li>
+							))}
+						</ul>
+					)}
+				</section>
+			)}
+			</div>
+			</div>
 		</li>
 	);
 }
