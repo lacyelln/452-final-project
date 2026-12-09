@@ -3,6 +3,7 @@ import { readAll } from '../lib/readAll'
 import type { Semester } from '../lib/semester'
 import { supabase } from '../lib/supabase'
 import AssignmentEntries from './AssignmentEntries'
+import Dropdown from './Dropdown'
 
 interface ChartEntry {
   assignment: string
@@ -88,9 +89,36 @@ async function loadStats(semesterId: number | null): Promise<StatsData> {
   }
 }
 
-function SemesterChart({ name, assignments }: { name: string; assignments: AssignmentStat[] }) {
+// Assignments with the most and fewest students using AI (counted across every semester shown),
+// and the average number of AI entries per assignment.
+function summarize(data: StatsData) {
+  const students = new Map<string, number>()
+  for (const chart of data.charts.values()) {
+    for (const item of chart) students.set(item.assignment, (students.get(item.assignment) ?? 0) + item.studentCount)
+  }
+  const counts = [...students.values()]
+  const most = Math.max(...counts)
+  const fewest = Math.min(...counts)
+  const named = (count: number) =>
+    [...students].filter(([, n]) => n === count).map(([name]) => name || '(Untitled assignment)').join(', ')
+  return {
+    most, mostNames: named(most), fewest, fewestNames: named(fewest),
+    average: Math.floor(data.totalEntries / data.assignments.length),
+  }
+}
+
+function SemesterChart({
+  name,
+  assignments,
+  selected,
+  onSelect,
+}: {
+  name: string
+  assignments: AssignmentStat[]
+  selected: string | null // the assignment chosen in the dropdown, highlighted here
+  onSelect: (assignment: string) => void
+}) {
   const maxCount = assignments.reduce((max, item) => Math.max(max, item.studentCount), 0)
-  const highest = assignments.filter((item) => item.studentCount === maxCount)
 
   return (
     <section className="semester-chart">
@@ -99,20 +127,24 @@ function SemesterChart({ name, assignments }: { name: string; assignments: Assig
         <p className="muted">No AI entries recorded for this semester.</p>
       ) : (
         <>
-          <div className="chart-highest">
-            <strong>{highest.map((item) => item.assignment || '(Untitled assignment)').join(', ')}: {maxCount} {maxCount === 1 ? 'student' : 'students'}</strong>
-            <span>Highest AI Usage{highest.length > 1 ? ' (tie)' : ''}</span>
-          </div>
           <div className="chart-scroll" tabIndex={0} role="region" aria-label={`${name} AI usage bar chart`}>
             <ol className="chart-bars">
               {assignments.map((item) => (
                 <li key={item.assignment}>
-                  <div className="chart-plot">
-                    <div className="chart-bar" style={{ height: `${item.studentCount / maxCount * 100}%` }}>
-                      <span>{item.studentCount} {item.studentCount === 1 ? 'student' : 'students'}</span>
+                  <button
+                    type="button"
+                    className={item.assignment === selected ? 'chart-bar-button selected' : 'chart-bar-button'}
+                    aria-pressed={item.assignment === selected}
+                    aria-label={`${item.assignment || '(Untitled assignment)'}: ${item.studentCount} ${item.studentCount === 1 ? 'student' : 'students'}. Show its AI entries`}
+                    onClick={() => onSelect(item.assignment)}
+                  >
+                    <div className="chart-plot">
+                      <div className="chart-bar" style={{ height: `${item.studentCount / maxCount * 100}%` }}>
+                        <span>{item.studentCount} {item.studentCount === 1 ? 'student' : 'students'}</span>
+                      </div>
                     </div>
-                  </div>
-                  <strong>{item.assignment || '(Untitled assignment)'}</strong>
+                    <strong>{item.assignment || '(Untitled assignment)'}</strong>
+                  </button>
                 </li>
               ))}
             </ol>
@@ -125,7 +157,7 @@ function SemesterChart({ name, assignments }: { name: string; assignments: Assig
 
 export default function Stats({ semesters, semesterId }: { semesters: Semester[]; semesterId: number | null }) {
   const [data, setData] = useState<StatsData | null>(null)
-  const [selectedIndex, setSelectedIndex] = useState('')
+  const [selected, setSelected] = useState<string | null>(null) // the chosen assignment, from the dropdown or a bar
   const [error, setError] = useState<string | null>(null)
   const [retryKey, setRetryKey] = useState(0)
 
@@ -140,7 +172,14 @@ export default function Stats({ semesters, semesterId }: { semesters: Semester[]
     return () => { cancelled = true }
   }, [semesterId, retryKey])
 
-  const assignment = selectedIndex !== '' ? data?.assignments[Number(selectedIndex)] : undefined
+  const summary = data !== null && data.assignments.length > 0 ? summarize(data) : null
+  const assignment = selected !== null && data?.assignments.includes(selected) ? selected : undefined
+  // Dropdown options: a placeholder first, then every assignment (so option i is assignment i - 1).
+  const options = [
+    { label: 'Choose an assignment...' },
+    ...(data?.assignments ?? []).map((name) => ({ label: name || '(Untitled assignment)' })),
+  ]
+  const selectedOption = assignment === undefined ? 0 : data!.assignments.indexOf(assignment) + 1
   const semesterName = semesters.find((semester) => semester.id === semesterId)?.name ?? 'All semesters'
   const semesterIds = semesterId === null
     ? [...semesters.map((semester) => semester.id), ...[...(data?.charts.keys() ?? [])].filter((id) => !semesters.some((semester) => semester.id === id))]
@@ -180,25 +219,41 @@ export default function Stats({ semesters, semesterId }: { semesters: Semester[]
               <span>Total Resolves</span>
             </div>
           </div>
+          {summary && (
+            <div className="stats-totals stats-extra" aria-label="Assignment statistics">
+              <div className="student-stat">
+                <strong>{summary.mostNames}</strong>
+                <span>Most AI Usage ({summary.most} {summary.most === 1 ? 'student' : 'students'})</span>
+              </div>
+              <div className="student-stat">
+                <strong>{summary.fewestNames}</strong>
+                <span>Least AI Usage ({summary.fewest} {summary.fewest === 1 ? 'student' : 'students'})</span>
+              </div>
+              <div className="student-stat">
+                <strong>{summary.average}</strong>
+                <span>Average AI Entries per Assignment</span>
+              </div>
+            </div>
+          )}
           <section className="stats-chart" aria-labelledby="stats-chart-heading">
             <h3 id="stats-chart-heading">AI usage by assignment</h3>
             <p className="muted">Bars show distinct students with AI entries, from least to most. Assignments without AI entries are not shown.</p>
             {semesterIds.map((id) => (
-              <SemesterChart key={id} name={semesters.find((semester) => semester.id === id)?.name ?? `Semester #${id}`} assignments={data.charts.get(id) ?? []} />
+              <SemesterChart key={id} name={semesters.find((semester) => semester.id === id)?.name ?? `Semester #${id}`} assignments={data.charts.get(id) ?? []} selected={assignment ?? null} onSelect={setSelected} />
             ))}
           </section>
-          <label className="field stats-assignment">
+          <div className="field stats-assignment">
             <span>Homework assignment</span>
-            <select value={selectedIndex} onChange={(event) => setSelectedIndex(event.target.value)}>
-              <option value="">Choose an assignment...</option>
-              {data.assignments.map((name, index) => (
-                <option key={name} value={String(index)}>{name || '(Untitled assignment)'}</option>
-              ))}
-            </select>
-          </label>
+            <Dropdown
+              options={options}
+              value={selectedOption}
+              onChange={(index) => setSelected(index === 0 ? null : data.assignments[index - 1])}
+              label="Homework assignment"
+            />
+          </div>
         </>
       )}
-      {assignment !== undefined && <AssignmentEntries searchTerm={assignment} semesterId={semesterId} semesters={semesters} />}
+      {assignment !== undefined && <AssignmentEntries searchTerm={assignment} semesterId={semesterId} semesters={semesters} showNotes />}
     </div>
   )
 }

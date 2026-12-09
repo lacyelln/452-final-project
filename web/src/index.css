@@ -200,7 +200,6 @@ body {
 .stats-page header p { margin: 0.5rem 0 0; }
 .stats-page > p { margin: 0; }
 .stats-assignment { width: min(100%, 36rem); }
-.stats-assignment select { border-width: 1px; border-radius: 6px; }
 .stats-error { display: grid; justify-items: start; gap: 0.75rem; }
 .stats-error p { margin: 0; }
 .stats-chart { display: grid; gap: 1rem; min-width: 0; }
@@ -209,14 +208,18 @@ body {
 .semester-chart { min-width: 0; padding: 1.25rem; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc; }
 .semester-chart h4 { color: var(--byu-navy); font-size: 1rem; }
 .semester-chart > p { margin-top: 0.75rem; }
-.chart-highest { display: grid; justify-items: center; gap: 0.25rem; margin-top: 1.25rem; text-align: center; overflow-wrap: anywhere; }
-.chart-highest strong { color: var(--byu-navy); font-size: 1.75rem; line-height: 1.2; }
-.chart-highest span { color: var(--muted); font-size: 0.9rem; font-weight: 700; }
 .chart-scroll { overflow-x: auto; margin-top: 0.75rem; }
 .chart-scroll:focus-visible { outline: 2px solid var(--byu-royal); outline-offset: 2px; }
 .chart-bars { display: flex; gap: 0.5rem; width: max-content; min-width: 100%; margin: 0; padding: 0 0 0.5rem; list-style: none; }
-.chart-bars li { display: grid; grid-template-rows: 12rem auto; align-content: start; justify-items: center; gap: 0.35rem; width: 9rem; text-align: center; overflow-wrap: anywhere; }
-.chart-bars li > strong { color: var(--byu-navy); }
+.chart-bars li { width: 9rem; }
+.chart-bar-button { display: grid; grid-template-rows: 12rem auto; align-content: start; justify-items: center; gap: 0.35rem; box-sizing: border-box; width: 100%; padding: 0; border: 0; border-radius: 6px; background: none; font: inherit; text-align: center; overflow-wrap: anywhere; cursor: pointer; }
+.chart-bar-button:hover .chart-bar, .chart-bar-button:focus-visible .chart-bar { background: var(--byu-navy); }
+.chart-bar-button:focus-visible { outline: 2px solid var(--byu-royal); outline-offset: 2px; }
+.chart-bar-button.selected .chart-bar { background: var(--byu-navy); }
+.chart-bar-button.selected > strong { text-decoration: underline; }
+.chart-bar-button > strong { color: var(--byu-navy); }
+.entry-notes { margin: 0.5rem 0 0; overflow-wrap: anywhere; }
+.entry-notes.none { color: var(--muted); font-style: italic; }
 .chart-plot { display: flex; align-items: flex-end; justify-content: center; width: 100%; padding-top: 1.5rem; border-bottom: 2px solid var(--border); }
 .chart-bar { position: relative; width: 3rem; max-width: 100%; background: var(--byu-royal); border-radius: 4px 4px 0 0; }
 .chart-bar span { position: absolute; bottom: calc(100% + 0.25rem); left: 50%; transform: translateX(-50%); color: var(--byu-navy); font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
@@ -244,8 +247,9 @@ body {
 .student-result-info .student-netid::before { content: none; } /* (net id: ...) follows the name directly */
 .student-summary { display: grid; gap: 1rem; padding: 1.5rem 0 0.5rem; border-top: 1px solid var(--border); margin-top: 1rem; text-align: center; }
 .student-summary-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; width: min(100%, 36rem); margin: 0 auto; }
+.stats-totals:not(.stats-extra) { margin-bottom: -0.5rem; padding-bottom: 0; border-bottom: 0; } /* the two stat rows read as one block */
 .student-stat { display: grid; justify-items: center; align-content: start; gap: 0.25rem; min-width: 0; }
-.student-stat strong { color: var(--byu-navy); font-size: 1.75rem; line-height: 1.2; }
+.student-stat strong { color: var(--byu-navy); font-size: 1.75rem; line-height: 1.2; overflow-wrap: anywhere; text-align: center; }
 .student-stat span { font-size: 0.9rem; font-weight: 700; }
 .student-stat .btn { max-width: 100%; margin-bottom: 0.6rem; }
 .student-summary p { margin: 0; }

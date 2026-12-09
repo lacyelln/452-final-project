@@ -72,10 +72,12 @@ export default function AssignmentEntries({
   searchTerm,
   semesterId,
   semesters,
+  showNotes = false,
 }: {
   searchTerm: string
   semesterId: number | null // the page's semester setting (null = All semesters)
   semesters: Semester[]
+  showNotes?: boolean // also show each entry's note (or an italic "No notes")
 }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const key = `${searchTerm}|${semesterId ?? 'all'}`
@@ -123,6 +125,11 @@ export default function AssignmentEntries({
                     </span>
                   )}
                 </div>
+                {showNotes && (
+                  <p className={entry.notes?.trim() ? 'entry-notes' : 'entry-notes none'}>
+                    {entry.notes?.trim() || 'No notes'}
+                  </p>
+                )}
               </li>
             )
           })}
