@@ -25,9 +25,10 @@
 | 12/6 | Lacy | Updating the database with enums for the action types and researching information about extensions and options for automating actions through gradescope | 3 |
 | 12/6 | Lacy | Little fixes to the website's stats page | 1 |
 | 12/6 | Jack, Lacy | Discussion about automation from gradescope, ways to deal with FERPA and next steps to be done | 1.5 |
+| 12/8 | Lacy | Added a clicking feature on first page so you don't just need the search bar, manual edit info for a student or a delete for students who drop the class (delete not activated yet, handling tbd), added more stats to the stats page (ai per section, lab, online vs in person), adding more stats to view per homework assignment, double checking everything runs smoothly and UI matches across application | 3 |
 
 **Totals**
 
 - Jack: 23.5 hours
-- Lacy: 24 hours
+- Lacy: 27 hours
 - **Everyone: 30 hours**

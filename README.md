@@ -59,20 +59,22 @@ Action card UI rough draft drawing
     - [ ] (OPTIONAL) Chrome extension that routes AI grades to the website automatically
     - [ ] (OPTIONAL) Add tables to define allowable homework assignments names (so you don't get nonmatching entries like 'Homework 3b' vs 'HW3B')
 - Week of Nov 30 - Dec 4:
-    - [ ] Add ability to view all students under one staff/section
+    - [x] Add ability to view all students under one staff/section
     - [ ] Add ability to search for parts of entry notes (e.g. "all entries where notes talked about inline code completion")
-    - [ ] Either a way to filter to only students with actions/entries or a way to see how many actions/entries a student has without expanding their card
+    - [x] Either a way to filter to only students with actions/entries or a way to see how many actions/entries a student has without expanding their card
     - [ ] Add ability to manually insert a student
     - [ ] Add ability to manually update a student's info (not just action/entries)
       - [ ] Or ability to remove a student (if they leave the class perhaps)
-    - [ ] Add stats on stats page
-      - [ ] Add ability to filter stats (for specific sections/staff/assignments, etc)
+    - [x] Add stats on stats page
+      - [x] Add ability to filter stats (for specific sections/staff/assignments, etc)
     - [ ] (OPTIONAL) Add canvas integration to automatically send emails when you flag someone
       - [ ] Integrate this with the extension as well
-    - [ ] (OPTIONAL) Either change view or add optional "timeline" view to see entries/actions for a student together on a timeline
+    - [] (OPTIONAL) Either change view or add optional "timeline" view to see entries/actions for a student together on a timeline
     - [ ] (OPTIONAL) Add 'role' column to `staff` table to specify and sort between TAs and Professor staff members
       - [ ] Stricter allowances on who can add/delete/edit other staff?
     - [ ] Do everything at once
+    - [ ] Add TA stats
+    - [ ] Add a check so two TA's can't add an entry for one student on the same student (incase there is a miscommunication) -> each student gets one entry per assignment
     - [ ] Seed data and test
     - [ ] PRESENT ON DEC 2
     

@@ -5,19 +5,11 @@ import { supabase } from "../lib/supabase";
 import { externalUrl } from "../lib/format";
 import ActionCard from "./ActionCard";
 import DraftPage from "./DraftPage";
+import EditStudent, { type StudentResult } from "./EditStudent";
 import EntryDetails from "./EntryDetails";
 import HoverTip from "./HoverTip";
+import PopupDialog from "./PopupDialog";
 import { loadStudentHistory, type History } from "../lib/studentHistory";
-
-interface StudentResult {
-	id: number;
-	semester_id: number;
-	full_name: string;
-	lecture_section: number;
-	lab_section: number | null; // a student can have no lab section
-	net_id: string;
-	online: boolean;
-}
 
 const RESULT_LIMIT = 50;
 
@@ -94,7 +86,9 @@ function StudentSearchResult({
 	semesterId,
 	sectionStaff,
 	selected,
+	onSelect,
 	onAdd,
+	onStudentSaved,
 }: {
 	student: StudentResult;
 	semesterName: string;
@@ -102,12 +96,19 @@ function StudentSearchResult({
 	semesterId: number | null; // the page's semester setting, which the history follows
 	sectionStaff: Map<number, string[]>;
 	selected: boolean;
+	onSelect: () => void;
 	onAdd: (page: "entry" | "action") => void;
+	onStudentSaved: (student: StudentResult) => void;
 }) {
 	const [history, setHistory] = useState<History | null>(null);
 	const [historyError, setHistoryError] = useState<string | null>(null);
 	const [retryKey, setRetryKey] = useState(0);
 	const [activeDialog, setActiveDialog] = useState<{ id: number; type: "entry" | "action" } | null>(null);
+	const [unresolveEntry, setUnresolveEntry] = useState<{ id: number; assignment: string } | null>(null);
+	const [unresolveNote, setUnresolveNote] = useState("");
+	const [unresolving, setUnresolving] = useState(false);
+	const [unresolveError, setUnresolveError] = useState<string | null>(null);
+	const [editingStudent, setEditingStudent] = useState(false);
 	const details = [showSemester && semesterName, student.online && "Online"].filter(Boolean).join(" · ");
 
 	useEffect(() => {
@@ -132,20 +133,42 @@ function StudentSearchResult({
 		setRetryKey((key) => key + 1);
 	}
 
-	async function setEntryResolved(entryId: number, resolved: boolean) {
-		const { error } = await supabase.rpc("set_entry_resolved", { p_id: entryId, p_resolved: resolved });
+	async function setEntryResolved(entryId: number, resolved: boolean, note?: string) {
+		const { data, error } = await supabase.rpc("set_entry_resolved", {
+			p_id: entryId,
+			p_resolved: resolved,
+			...(note ? { p_unresolve_note: note } : {}),
+		});
 		if (error) throw new Error(error.message);
+		const updated = Array.isArray(data) ? data[0] : data;
+		if (!updated || (updated.notes !== null && typeof updated.notes !== "string")) {
+			throw new Error("The updated entry was not returned by the database.");
+		}
 		setHistory((current) => current && {
 			...current,
-			entries: current.entries.map((entry) => (entry.id === entryId ? { ...entry, resolved } : entry)),
+			entries: current.entries.map((entry) => (entry.id === entryId ? { ...entry, resolved, notes: updated.notes } : entry)),
 		});
+	}
+
+	async function confirmUnresolve() {
+		if (!unresolveEntry || unresolving) return;
+		setUnresolving(true);
+		setUnresolveError(null);
+		try {
+			await setEntryResolved(unresolveEntry.id, false, unresolveNote.trim());
+			setUnresolveEntry(null);
+		} catch (error) {
+			setUnresolveError(error instanceof Error ? error.message : "Unable to unresolve entry.");
+		} finally {
+			setUnresolving(false);
+		}
 	}
 
 	return (
 		<li className="search-result">
 			<div className="student-result-top">
 				<div className="student-result-info">
-					<strong>{student.full_name}</strong>
+					<button type="button" className="student-name-button" aria-expanded={selected} onClick={onSelect}>{student.full_name}</button>
 					<span className="student-netid">(netId: {student.net_id})</span>
 					<SectionLabel
 						label="Lecture"
@@ -159,6 +182,12 @@ function StudentSearchResult({
 					)}
 					{details && <span>{details}</span>}
 				</div>
+				{selected && (
+					<div className="student-result-actions">
+						<button type="button" className="btn btn-secondary btn-small" aria-haspopup="dialog" onClick={() => setEditingStudent(true)}>Edit student</button>
+						<button type="button" className="btn btn-secondary btn-small" disabled title="Deleting students is not available yet">Delete student</button>
+					</div>
+				)}
 			</div>
 			{selected && (
 				<div className="student-summary" aria-label="Student AI activity" aria-live="polite">
@@ -214,7 +243,11 @@ function StudentSearchResult({
 											<div className="homework-buttons">
 												<button type="button" className="btn btn-secondary btn-small" aria-label={`View AI entry for ${entry.assignment}`} aria-haspopup="dialog" aria-expanded={activeDialog?.id === entry.id && activeDialog.type === "entry"} aria-controls={activeDialog?.id === entry.id && activeDialog.type === "entry" ? `entry-details-${entry.id}` : undefined} onClick={() => setActiveDialog({ id: entry.id, type: "entry" })}>View entry</button>
 												{entry.resolved ? (
-													<span className="homework-resolved">Resolved</span>
+													<button type="button" className="btn btn-secondary btn-small" aria-label={`Unresolve ${entry.assignment}`} aria-haspopup="dialog" onClick={() => {
+														setUnresolveNote("");
+														setUnresolveError(null);
+														setUnresolveEntry({ id: entry.id, assignment: entry.assignment });
+													}}>Unresolve</button>
 												) : (
 													<button type="button" className="btn btn-secondary btn-small" aria-label={`Act on ${entry.assignment}`} aria-haspopup="dialog" aria-expanded={activeDialog?.id === entry.id && activeDialog.type === "action"} aria-controls={activeDialog?.id === entry.id && activeDialog.type === "action" ? `action-card-${entry.id}` : undefined} onClick={() => setActiveDialog({ id: entry.id, type: "action" })}>Act</button>
 												)}
@@ -229,6 +262,25 @@ function StudentSearchResult({
 					)}
 				</section>
 			)}
+			{unresolveEntry && (
+				<PopupDialog id={`unresolve-${unresolveEntry.id}`} labelledBy={`unresolve-heading-${unresolveEntry.id}`} className="action-card" onClose={() => { if (!unresolving) setUnresolveEntry(null); }}>
+					<h4 id={`unresolve-heading-${unresolveEntry.id}`}>Are you sure you want to unresolve this entry?</h4>
+					<p>This will mark {unresolveEntry.assignment} as unresolved.</p>
+					<label className="field">
+						<span>Note (optional)</span>
+						<textarea rows={4} placeholder="Add a note about unresolving" value={unresolveNote} onChange={(event) => setUnresolveNote(event.target.value)} disabled={unresolving} />
+					</label>
+					{unresolveError && <p className="error" role="alert">Could not unresolve: {unresolveError}</p>}
+					<div className="action-card-buttons">
+						<button type="button" className="btn btn-secondary btn-small" disabled={unresolving} onClick={() => setUnresolveEntry(null)}>Cancel</button>
+						<button type="button" className="btn btn-small" disabled={unresolving} onClick={() => void confirmUnresolve()}>{unresolving ? "Unresolving..." : "Unresolve"}</button>
+					</div>
+				</PopupDialog>
+			)}
+			{editingStudent && <EditStudent student={student} semesterName={semesterName} onSaved={(updated) => {
+				setEditingStudent(false);
+				onStudentSaved(updated);
+			}} onClose={() => setEditingStudent(false)} />}
 		</li>
 	);
 }
@@ -379,14 +431,20 @@ export default function Home({
 						<ul className="result-list">
 							{visibleStudents.map((student) => (
 								<StudentSearchResult
-									key={`${student.id}-${semesterId ?? "all"}`}
+									key={`${student.id}-${student.net_id}-${semesterId ?? "all"}`}
 									student={student}
 									semesterName={nameOf(student.semester_id)}
 									showSemester={loaded.semesterId === null}
 									semesterId={semesterId}
 									sectionStaff={loaded.sectionStaff}
 									selected={String(student.id) === selectedStudentId}
+									onSelect={() => setSelection(selectedStudentId === String(student.id) ? null : { loaded, id: String(student.id) })}
 									onAdd={(page) => setDraft({ page, student, semesterId })}
+									onStudentSaved={(updatedStudent) => {
+										const updated = { ...loaded, students: sortStudents(loaded.students.map((row) => row.id === updatedStudent.id ? updatedStudent : row)) };
+										setLoaded(updated);
+										setSelection({ loaded: updated, id: String(updatedStudent.id) });
+									}}
 								/>
 							))}
 						</ul>

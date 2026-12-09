@@ -21,6 +21,13 @@ export function formatDate(isoDate: string): string {
   return `${MONTHS[Number(month) - 1]} ${ordinal(Number(day))}, ${year}`
 }
 
+export function formatShortDate(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate)
+  if (!match) return isoDate
+  const [, year, month, day] = match
+  return `${Number(month)}/${Number(day)}/${year.slice(-2)}`
+}
+
 // A submission link as a safe, openable web address, or null if it isn't one. Only http(s)
 // links with a real host are allowed (so "n/a" or a javascript: link never becomes a clickable link);
 // a link missing its "https://" is accepted.
