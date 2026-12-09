@@ -65,6 +65,10 @@ node scripts/apply-schema.mjs
 
 Actions have an `action_type` enum: `student talked with a TA`, `student talked with a professor`, or `other`. Existing action rows are assigned `other` when this column is added.
 
+When unresolving an entry, `set_entry_resolved` can append an optional note to the entry's existing notes. Run `rpc/set_entry_resolved.sql` in Supabase to apply this RPC change.
+
+`update_student` accepts `p_clear_lab_section: true` to remove a lab section. Run `rpc/update_student.sql` in Supabase to apply this RPC change.
+
 ## Not yet tested
 
 None of this has been run against a real Supabase project. Things to verify when it is:

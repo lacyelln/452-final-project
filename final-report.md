@@ -32,7 +32,8 @@ Action card UI rough draft drawing
 
 ### Lacy:
 
-1- 
+1- I learned a lot thinking through how to account for authentication and FERPA rules. Due to our assignment containing private information we had to rethink how we wanted to store information, how to make the application available to TA's and what all we wanted to take the time to include in our application. I was able to review and solidify my undstanting of RLS policies. Our policies restrict database access to active staff, so someone who is no longer active cannot access our data. We decided to manually add each other into the database because right now you have to be an active member to add other people. After discussion, we decided it would be best to have a manager and a staff role and give the manager the ability to manage these things. They will be in charge of adding new TA's or deleting the old staff members. This would be for the professor. It took some discussion and figuring out how we wanted to really organize the application but we had numerous discussions around security, authentication, and who can view what. It really helped me understand how important these conversations and solidify some other concepts like RSL policies, two-step authentication, etc.
+
 
 2- 
 
@@ -63,3 +64,6 @@ Our project does not integrate with AI. The statistics are pulled from the datab
 ---
 
 ### Jack:
+
+
+## Explanation of failover strategy, scaling, performance, authentication, concurrency (if applicable)

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { readAll } from '../lib/readAll'
+import { groupNotes } from '../lib/groupNotes'
 import type { Semester } from '../lib/semester'
 import { supabase } from '../lib/supabase'
 import { externalUrl, formatDate } from '../lib/format'
@@ -72,15 +73,17 @@ export default function AssignmentEntries({
   searchTerm,
   semesterId,
   semesters,
-  showNotes = false,
+  entryNotes = false,
 }: {
   searchTerm: string
   semesterId: number | null // the page's semester setting (null = All semesters)
   semesters: Semester[]
-  showNotes?: boolean // also show each entry's note (or an italic "No notes")
+  entryNotes?: boolean // also show each entry's own note on its row (or an italic "No notes")
 }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
+  const [notesFor, setNotesFor] = useState<string | null>(null)
   const key = `${searchTerm}|${semesterId ?? 'all'}`
+  const showNotes = notesFor === key
 
   useEffect(() => {
     let cancelled = false
@@ -96,6 +99,7 @@ export default function AssignmentEntries({
   if (loaded.error) return <p className="error" role="alert">Could not load entries: {loaded.error}</p>
 
   const semesterNames = new Map(semesters.map((semester) => [semester.id, semester.name]))
+  const notes = showNotes ? groupNotes(loaded.entries) : []
 
   return (
     <section className="search-results" aria-live="polite">
@@ -103,37 +107,58 @@ export default function AssignmentEntries({
       {loaded.entries.length === 0 ? (
         <p className="muted">No entries to display</p>
       ) : (
-        <ul className="result-list">
-          {loaded.entries.map((entry) => {
-            const student = loaded.students.get(entry.student_id)
-            const url = externalUrl(entry.submission_link)
-            const semester =
-              semesterId === null && student
-                ? (semesterNames.get(student.semester_id) ?? `Semester #${student.semester_id}`)
-                : undefined
-            return (
-              <li key={entry.id} className="search-result">
-                <div className="student-result-info">
-                  <strong>{student?.full_name ?? 'Unknown student'}</strong>
-                  <span className="student-netid">(netId: {student?.net_id ?? '?'})</span>
-                  <span>{formatDate(entry.date)}</span>
-                  {semester && <span>{semester}</span>}
-                  <span>Written by: {loaded.staffNames.get(entry.entered_by) ?? 'Unknown staff'}</span>
-                  {url && (
-                    <span>
-                      <a href={url} target="_blank" rel="noopener noreferrer">View submission</a>
-                    </span>
-                  )}
-                </div>
-                {showNotes && (
-                  <p className={entry.notes?.trim() ? 'entry-notes' : 'entry-notes none'}>
-                    {entry.notes?.trim() || 'No notes'}
-                  </p>
+        <>
+          <div className="assignment-notes">
+            <button type="button" className="btn btn-secondary btn-small" aria-expanded={showNotes} aria-controls={showNotes ? 'assignment-notes-summary' : undefined} onClick={() => setNotesFor(showNotes ? null : key)}>
+              {showNotes ? 'Hide all notes' : 'View all notes'}
+            </button>
+            {showNotes && (
+              <div id="assignment-notes-summary" className="assignment-notes-summary" role="region" aria-label="Distinct assignment notes" tabIndex={0}>
+                {notes.length === 0 ? <p className="muted">No notes provided.</p> : (
+                  <ul>
+                    {notes.map(({ note, count }) => (
+                      <li key={note}>
+                        <span className="assignment-note-text">{note}</span>
+                        <strong aria-label={`${count} ${count === 1 ? 'entry' : 'entries'}`}>x{count}</strong>
+                      </li>
+                    ))}
+                  </ul>
                 )}
-              </li>
-            )
-          })}
-        </ul>
+              </div>
+            )}
+          </div>
+          <ul className="result-list">
+            {loaded.entries.map((entry) => {
+              const student = loaded.students.get(entry.student_id)
+              const url = externalUrl(entry.submission_link)
+              const semester =
+                semesterId === null && student
+                  ? (semesterNames.get(student.semester_id) ?? `Semester #${student.semester_id}`)
+                  : undefined
+              return (
+                <li key={entry.id} className="search-result">
+                  <div className="student-result-info">
+                    <strong>{student?.full_name ?? 'Unknown student'}</strong>
+                    <span className="student-netid">(netId: {student?.net_id ?? '?'})</span>
+                    <span>{formatDate(entry.date)}</span>
+                    {semester && <span>{semester}</span>}
+                    <span>Written by: {loaded.staffNames.get(entry.entered_by) ?? 'Unknown staff'}</span>
+                    {url && (
+                      <span>
+                        <a href={url} target="_blank" rel="noopener noreferrer">View submission</a>
+                      </span>
+                    )}
+                  </div>
+                  {entryNotes && (
+                    <p className={entry.notes?.trim() ? 'entry-notes' : 'entry-notes none'}>
+                      {entry.notes?.trim() || 'No notes'}
+                    </p>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </>
       )}
     </section>
   )

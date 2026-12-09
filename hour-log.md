@@ -24,9 +24,11 @@
 | 12/6 | Lacy | Little fixes to the website's stats page | 1 |
 | 12/6 | Jack, Lacy | Discussion about automation from gradescope, ways to deal with FERPA and next steps to be done | 1.5 |
 | 12/8 | Jack | Stats page: assignment dropdown linked to chart bars, entry notes, and more summary stats | 0.33 |
+| 12/8 | Lacy | Added a clicking feature on first page so you don't just need the search bar, manual edit info for a student or a delete for students who drop the class (delete not activated yet, handling tbd), added more stats to the stats page (ai per section, lab, online vs in person), adding more stats to view per homework assignment, double checking everything runs smoothly and UI matches across application | 3 |
+| 12/9 | Lacy | Set aside notes and discussions for next steps and added to README for final additionals | .5 |
 
 **Totals**
 
 - Jack: 23.83 hours
-- Lacy: 25 hours
-- **Everyone: 48.83 hours**
+- Lacy: 28.5 hours
+- **Everyone: 52.33 hours**

@@ -48,6 +48,16 @@ const rawOperations: Operation[] = [
       { name: 'p_entered_by', type: 'number', optional: true },
     ],
   },
+  {
+    label: 'Set entry resolved',
+    group: 'Entries',
+    fn: 'set_entry_resolved',
+    params: [
+      { name: 'p_id', type: 'number' },
+      { name: 'p_resolved', type: 'boolean' },
+      { name: 'p_unresolve_note', type: 'text', optional: true },
+    ],
+  },
 
   {
     label: 'Create student',
@@ -74,6 +84,7 @@ const rawOperations: Operation[] = [
       { name: 'p_lab_section', type: 'number', optional: true },
       { name: 'p_net_id', type: 'text', optional: true },
       { name: 'p_online', type: 'boolean', optional: true },
+      { name: 'p_clear_lab_section', type: 'boolean', optional: true },
     ],
   },
   { label: 'Delete student', group: 'Students', fn: 'delete_student', params: [{ name: 'p_id', type: 'number' }] },
