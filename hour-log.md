@@ -1,5 +1,3 @@
-<!-- Generated from hour-log.json by scripts/hour-log.mjs. Edit the JSON, not this file. -->
-
 | Date  | Who        | What                                                                                                                                                                        | Hours |
 | ----- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
 | 11/18 | Jack       | ERD and Architecture Diagram                                                                                                                                                | 1.5   |
@@ -16,10 +14,19 @@
 | 11/27 | Lacy, Jack | Got reoriented after changes, talked about next steps and divvied up tasks                                                                                                  | 1     |
 | 11/27 | Lacy       | Redid and undid work after meeting. Implemented and added new button for ai entry, action and stats, got those connected and working with all data and UI                   | 3     |
 | 12/1  | Jack       | Created functionality to import student data from canvas gradebook csv                                                                                                      | 2     |
-| 12/08 | Jack       | Stats page: assignment dropdown linked to chart bars, entry notes, and more summary stats                                                                                   | 0.33  |
+| 12/1 | Lacy, Jack | Discussed current work, future goals, practice presentation, and drew out diagrams for UI and to adjust ERD | 2 |
+| 12/1 | Lacy | Updated UI based on our discussion, made changes and updates to the home page, edited student search and action cards | 2 |
+| 12/2 | Lacy | Updates before presentation with formatting and beginning stats details | 1 |
+| 12/3 | Lacy | Defining actions and updating that in the program, updating stats page functionality | 2 |
+| 12/3 | Lacy | Set up initial report info | .5 |
+| 12/3 | Lacy | Adjusted search bar and continued working on correcting action cards and updated the database correctly | 2 |
+| 12/6 | Lacy | Updating the database with enums for the action types and researching information about extensions and options for automating actions through gradescope | 3 |
+| 12/6 | Lacy | Little fixes to the website's stats page | 1 |
+| 12/6 | Jack, Lacy | Discussion about automation from gradescope, ways to deal with FERPA and next steps to be done | 1.5 |
+| 12/8 | Jack | Stats page: assignment dropdown linked to chart bars, entry notes, and more summary stats | 0.33 |
 
 **Totals**
 
-- Jack: 20.33 hours
-- Lacy: 10 hours
-- **Everyone: 30.33 hours**
+- Jack: 23.83 hours
+- Lacy: 25 hours
+- **Everyone: 48.83 hours**
