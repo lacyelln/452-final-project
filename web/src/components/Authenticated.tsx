@@ -110,6 +110,8 @@ export default function Authenticated() {
 
       {settingsOpen && (
         <SettingsModal
+          semesters={semesters ?? []}
+          semesterId={semesterId}
           onClose={() => setSettingsOpen(false)}
           onSemestersChanged={() => setSemesterVersion((version) => version + 1)}
           onStudentsImported={() => setStudentsVersion((version) => version + 1)}

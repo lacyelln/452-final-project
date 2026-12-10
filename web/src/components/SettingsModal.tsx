@@ -1,17 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import ImportSettings from './ImportSettings'
 import SemesterSettings from './SemesterSettings'
+import type { Semester } from '../lib/semester'
 import StaffSettings from './StaffSettings'
+import StudentSettings from './StudentSettings'
 
-type SettingsTab = 'semesters' | 'staff' | 'import'
+type SettingsTab = 'semesters' | 'staff' | 'students' | 'import'
 
 // The settings popup: manage semesters and staff, and (not built yet) import from Canvas.
 // Closes with the × button, the Escape key, or a click on the dark area outside it.
 export default function SettingsModal({
+  semesters,
+  semesterId,
   onClose,
   onSemestersChanged,
   onStudentsImported,
 }: {
+  semesters: Semester[]
+  semesterId: number | null // the navbar's current semester
   onClose: () => void
   onSemestersChanged: () => void // the semester list changed, so the navbar picker should reload
   onStudentsImported: () => void // students were added, so the home page list should reload
@@ -54,12 +60,14 @@ export default function SettingsModal({
         <nav className="settings-tabs" aria-label="Settings sections">
           <button className={tab === 'semesters' ? 'tab active' : 'tab'} onClick={() => setTab('semesters')}>Semesters</button>
           <button className={tab === 'staff' ? 'tab active' : 'tab'} onClick={() => setTab('staff')}>Staff</button>
+          <button className={tab === 'students' ? 'tab active' : 'tab'} onClick={() => setTab('students')}>Students</button>
           <button className={tab === 'import' ? 'tab active' : 'tab'} onClick={() => setTab('import')}>Import</button>
         </nav>
 
         <div className="modal-body settings">
           {tab === 'semesters' && <SemesterSettings onChanged={onSemestersChanged} />}
           {tab === 'staff' && <StaffSettings />}
+          {tab === 'students' && <StudentSettings semesters={semesters} semesterId={semesterId} onChanged={onStudentsImported} />}
           {tab === 'import' && <ImportSettings onImported={onStudentsImported} />}
         </div>
       </div>

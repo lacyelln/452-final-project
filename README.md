@@ -62,8 +62,8 @@ Action card UI rough draft drawing
     - [x] Add ability to view all students under one staff/section
     - [ ] Add ability to search for parts of entry notes (e.g. "all entries where notes talked about inline code completion")
     - [x] Either a way to filter to only students with actions/entries or a way to see how many actions/entries a student has without expanding their card
-    - [ ] Add ability to manually insert a student
-    - [ ] Add ability to manually update a student's info (not just action/entries)
+    - [x] Add ability to manually insert a student
+    - [x] Add ability to manually update a student's info (not just action/entries)
       - [ ] Or ability to remove a student (if they leave the class perhaps)
     - [x] Add stats on stats page
       - [x] Add ability to filter stats (for specific sections/staff/assignments, etc)
