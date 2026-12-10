@@ -6,7 +6,7 @@ Our AI Use Tracker has been developed as an extension to store data regarding AI
 
 ## Demo
 
-Link video.
+[Demo video](demo_movie.mov)
 
 ## Diagrams
 
