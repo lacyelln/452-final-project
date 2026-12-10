@@ -5,7 +5,7 @@
 // Usage (from the repo root, in an interactive terminal):
 //   node scripts/unseed.mjs      # asks to confirm, then for the database password
 import { connect } from "./lib/db.mjs";
-import { SEED_EMAIL_LIKE, SEED_SEMESTER } from "./lib/seed-marker.mjs";
+import { SEED_ASSIGNMENT_LIKE, SEED_EMAIL_LIKE, SEED_SEMESTER } from "./lib/seed-marker.mjs";
 
 let client;
 try {
@@ -32,17 +32,19 @@ try {
   );
   const semesters = await client.query("delete from public.semester where name = $1", [SEED_SEMESTER]);
   const staff = await client.query("delete from public.staff where email like $1", [SEED_EMAIL_LIKE]);
+  // The seeded assignments, once no entry points at them (entries.assignment_id is `restrict`).
+  const assignments = await client.query("delete from public.assignment where name like $1", [SEED_ASSIGNMENT_LIKE]);
 
   await client.query("commit");
 
-  if (students.rowCount + semesters.rowCount + staff.rowCount === 0) {
+  if (students.rowCount + semesters.rowCount + staff.rowCount + assignments.rowCount === 0) {
     console.log("No seed data found. Nothing was deleted.");
   } else {
     console.log(
       `Done. Deleted ${staff.rowCount} staff, ${semesters.rowCount} semester, ${students.rowCount} students ` +
         `(their entries and actions went with them), plus ${entriesByStaff.rowCount} entries and ` +
         `${actionsByStaff.rowCount} actions the seed staff had written on other students, and ` +
-        `${entryHistory.rowCount + actionHistory.rowCount} rows of edit history.`,
+        `${entryHistory.rowCount + actionHistory.rowCount} rows of edit history, and ${assignments.rowCount} seeded assignments.`,
     );
   }
 } catch (err) {

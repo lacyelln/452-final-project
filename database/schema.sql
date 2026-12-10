@@ -68,13 +68,33 @@ as $$
   where user_id = (select auth.uid()) and active;
 $$;
 
+-- Assignment names are compared without regard to capitalization or surrounding spaces, and a
+-- numbered "HW 01" is the same as "Homework 1". This is the form two names are compared in.
+create or replace function public.assignment_key(name text)
+returns text
+language sql immutable strict
+set search_path = ''
+as $$
+  select regexp_replace(lower(trim(name)), '^(hw|homework)[[:space:]]*0*([0-9]+)$', 'homework \2');
+$$;
+
+-- The list of assignments an AI entry can be about (imported from a Canvas gradebook in
+-- Settings). It isn't tied to a semester: each row is just one assignment's name. Entries point
+-- at a row here instead of holding free text, so a misspelled or made-up name can't be saved.
+-- An assignment that has entries can't be deleted (restrict, on the entry side).
+create table if not exists public.assignment (
+  id   bigint generated always as identity primary key,
+  name varchar not null
+);
+create unique index if not exists assignment_name_key_unique_idx on public.assignment(public.assignment_key(name));
+
 -- One AI-use incident for one assignment. Deleting a student deletes their entries
 -- (cascade). entered_by is `restrict`: a staff member who has entries can't be deleted.
 -- entered_by defaults to the caller's staff id; if the client omits it, the database fills it in.
 create table if not exists public.entry (
   id              bigint generated always as identity primary key,
   student_id      bigint not null references public.student(id) on delete cascade,
-  assignment      varchar not null,
+  assignment_id   bigint not null references public.assignment(id) on delete restrict,
   notes           varchar,                         -- the only nullable column
   entered_by      bigint not null default public.current_staff_id() references public.staff(id) on delete restrict,
   date            date not null default current_date,
@@ -123,7 +143,7 @@ create table if not exists public.entry_history (
   id              bigint generated always as identity primary key,
   entry_id        bigint not null references public.entry(id) on delete cascade,
   student_id      bigint not null,
-  assignment      varchar not null,
+  assignment_id   bigint not null references public.assignment(id) on delete restrict,
   notes           varchar,
   date            date not null,
   submission_link varchar not null,
@@ -152,19 +172,60 @@ create index if not exists entry_history_changed_by_idx on public.entry_history(
 create index if not exists action_history_action_id_idx   on public.action_history(action_id);
 create index if not exists action_history_changed_by_idx on public.action_history(changed_by);
 
+-- One-time conversion for databases created when an entry held its assignment as free text
+-- (the `assignment` column). Every distinct name becomes a row in `assignment`, the entries and
+-- their history point at it, and the text columns go away. A database created from this file
+-- has no such column, so this does nothing there (and nothing on a second run).
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'entry' and column_name = 'assignment') then
+    insert into public.assignment (name)
+      select distinct on (public.assignment_key(assignment)) trim(assignment) from public.entry
+      order by public.assignment_key(assignment), trim(assignment)
+      on conflict do nothing;
+
+    alter table public.entry add column if not exists assignment_id bigint references public.assignment(id) on delete restrict;
+    update public.entry e set assignment_id = a.id
+      from public.assignment a where public.assignment_key(a.name) = public.assignment_key(e.assignment);
+    alter table public.entry alter column assignment_id set not null;
+    drop index if exists public.entry_student_assignment_key_unique_idx;
+    alter table public.entry drop column assignment;
+  end if;
+
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'entry_history' and column_name = 'assignment') then
+    -- names that only appear in old history (an assignment edited to a different name later)
+    insert into public.assignment (name)
+      select distinct on (public.assignment_key(assignment)) trim(assignment) from public.entry_history
+      order by public.assignment_key(assignment), trim(assignment)
+      on conflict do nothing;
+    alter table public.entry_history add column if not exists assignment_id bigint references public.assignment(id) on delete restrict;
+    update public.entry_history h set assignment_id = a.id
+      from public.assignment a where public.assignment_key(a.name) = public.assignment_key(h.assignment);
+    alter table public.entry_history alter column assignment_id set not null;
+    alter table public.entry_history drop column assignment;
+  end if;
+end $$;
+
+-- A student can have only one entry per assignment.
+create unique index if not exists entry_student_assignment_id_unique_idx
+  on public.entry(student_id, assignment_id);
+
+-- Entries and their history as the app reads them: every column plus the assignment's name
+-- (as `assignment`). security_invoker makes them follow the caller's row level security.
+create or replace view public.entry_with_assignment with (security_invoker = true) as
+  select e.*, a.name as assignment
+  from public.entry e join public.assignment a on a.id = e.assignment_id;
+
+create or replace view public.entry_history_with_assignment with (security_invoker = true) as
+  select h.*, a.name as assignment
+  from public.entry_history h join public.assignment a on a.id = h.assignment_id;
+
 -- Postgres does not index foreign keys automatically. 
 -- Allows fast lookup of "all actions" or "all entries" for a given student
 create index if not exists student_semester_id_idx on public.student(semester_id);
 create index if not exists entry_student_id_idx  on public.entry(student_id);
-create or replace function public.assignment_key(name text)
-returns text
-language sql immutable strict
-set search_path = ''
-as $$
-  select regexp_replace(lower(trim(name)), '^(hw|homework)[[:space:]]*0*([0-9]+)$', 'homework \2');
-$$;
-create unique index if not exists entry_student_assignment_key_unique_idx
-  on public.entry(student_id, public.assignment_key(assignment));
 drop index if exists public.entry_student_assignment_unique_idx;
 create index if not exists action_student_id_idx on public.action(student_id);
 
@@ -174,6 +235,7 @@ create index if not exists action_student_id_idx on public.action(student_id);
 alter table public.semester enable row level security;
 alter table public.student enable row level security;
 alter table public.staff   enable row level security;
+alter table public.assignment enable row level security;
 alter table public.entry   enable row level security;
 alter table public.action  enable row level security;
 alter table public.entry_history  enable row level security;

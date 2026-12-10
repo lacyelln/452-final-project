@@ -76,9 +76,9 @@ as $$
 declare
   editor bigint := public.current_staff_id();
 begin
-  if (old.student_id, old.assignment, old.notes, old.date, old.submission_link, old.resolved)
+  if (old.student_id, old.assignment_id, old.notes, old.date, old.submission_link, old.resolved)
      is not distinct from
-     (new.student_id, new.assignment, new.notes, new.date, new.submission_link, new.resolved) then
+     (new.student_id, new.assignment_id, new.notes, new.date, new.submission_link, new.resolved) then
     return new; -- nothing the user can see changed
   end if;
 
@@ -91,10 +91,10 @@ begin
   end if;
 
   insert into public.entry_history
-    (entry_id, student_id, assignment, notes, date, submission_link, resolved,
+    (entry_id, student_id, assignment_id, notes, date, submission_link, resolved,
      written_by, written_at, changed_by, changed_at)
   values
-    (old.id, old.student_id, old.assignment, old.notes, old.date, old.submission_link, old.resolved,
+    (old.id, old.student_id, old.assignment_id, old.notes, old.date, old.submission_link, old.resolved,
      coalesce(old.updated_by, old.entered_by), coalesce(old.updated_at, old.created_at),
      new.updated_by, new.updated_at);
   return new;

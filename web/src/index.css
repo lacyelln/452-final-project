@@ -607,7 +607,7 @@ select:focus { outline: none; border-color: var(--byu-royal); box-shadow: 0 0 0 
 .modal-header h2 { margin: 0; font-size: 1.15rem; }
 .modal-close { border: 0; background: transparent; color: #fff; font-size: 1.7rem; line-height: 1; cursor: pointer; padding: 0 0.25rem; }
 .modal-close:hover { color: #c9d8ea; }
-.settings-tabs { display: flex; gap: 0.5rem; padding: 0.9rem 1.25rem 0; }
+.settings-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.9rem 1.25rem 0; }
 .modal-body { flex: 1 1 auto; min-height: 0; padding: 1.25rem; overflow-y: auto; }
 
 .settings h3 { margin: 0 0 0.75rem; color: var(--byu-navy); font-size: 1.05rem; }
@@ -865,3 +865,9 @@ select:focus { outline: none; border-color: var(--byu-royal); box-shadow: 0 0 0 
 .pref-link svg { width: 0.7rem; height: 0.7rem; }
 .pref-line { height: 0.25rem; border-radius: 2px; background: var(--border); }
 .pref-line.short { width: 60%; }
+
+/* Import assignments preview, and the assignment dropdown on the entry form */
+.assignment-list { display: grid; gap: 0.25rem; margin: 0.5rem 0 1rem; padding: 0 0 0 1.25rem; max-height: 16rem; overflow-y: auto; list-style: disc; color: var(--byu-navy); font-size: 0.9rem; }
+.assignment-picker .dropdown-list { max-height: 16rem; }
+.assignment-picker input { padding-right: 1rem; }
+.import-toggle { justify-content: flex-start; margin: 0 0 1rem; }

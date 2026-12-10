@@ -1,8 +1,9 @@
-import { useRef, useState, type FormEvent } from "react";
-import { ASSIGNMENT_TYPES, formatAssignment, type AssignmentType } from "../lib/assignment";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { loadAssignments, type Assignment } from "../lib/assignments";
 import { localToday } from "../lib/format";
 import type { Semester } from "../lib/semester";
 import { supabase } from "../lib/supabase";
+import AssignmentPicker from "./AssignmentPicker";
 import EntryPicker from "./EntryPicker";
 import SubmitAuthor from "./SubmitAuthor";
 
@@ -20,8 +21,9 @@ export default function DraftPage({ page, semesters, semesterId, initialStudent,
 	const [selectedStudent, setSelectedStudent] = useState<{ id: string; semesterId: number | null } | null>(initialStudent ?? null);
 	const [selectionSemester, setSelectionSemester] = useState(semesterId);
 	const [pickerVersion, setPickerVersion] = useState(0);
-	const [assignmentType, setAssignmentType] = useState<AssignmentType | "">("");
-	const [assignmentNumber, setAssignmentNumber] = useState("");
+	const [assignments, setAssignments] = useState<Assignment[] | null>(null); // the imported list; null while loading
+	const [assignmentId, setAssignmentId] = useState<number | null>(null);
+	const [assignmentVersion, setAssignmentVersion] = useState(0); // remounts the picker to clear what was typed
 	const [submissionLink, setSubmissionLink] = useState("");
 	const [notes, setNotes] = useState("");
 	const [description, setDescription] = useState("");
@@ -34,6 +36,21 @@ export default function DraftPage({ page, semesters, semesterId, initialStudent,
 	const semester = semesters.find((item) => item.id === semesterId)?.name ?? "All semesters";
 	const showingInitialStudent = initialStudent && selectedStudent?.id === initialStudent.id &&
 		selectedStudent.semesterId === initialStudent.semesterId && semesterId === initialStudent.semesterId;
+
+	useEffect(() => {
+		if (page !== "entry") return;
+		let cancelled = false;
+		loadAssignments().then(
+			(rows) => { if (!cancelled) setAssignments(rows); },
+			(loadError: unknown) => {
+				if (!cancelled) {
+					setAssignments([]);
+					setError(`Could not load the assignment list: ${loadError instanceof Error ? loadError.message : "Please try again."}`);
+				}
+			},
+		);
+		return () => { cancelled = true; };
+	}, [page]);
 
 	if (selectionSemester !== semesterId) {
 		setSelectionSemester(semesterId);
@@ -50,9 +67,8 @@ export default function DraftPage({ page, semesters, semesterId, initialStudent,
 			setError("Search for and select a student in the current semester.");
 			return;
 		}
-		const assignment = formatAssignment(assignmentType, assignmentNumber);
-		if (page === "entry" && (!assignment || !submissionLink.trim())) {
-			setError("Choose an assignment, enter a positive whole number if required, and provide a submission link.");
+		if (page === "entry" && (assignmentId === null || !submissionLink.trim())) {
+			setError("Choose an assignment from the list and provide a submission link.");
 			return;
 		}
 		if (page === "action" && !description.trim()) {
@@ -66,7 +82,7 @@ export default function DraftPage({ page, semesters, semesterId, initialStudent,
 			const { data, error: saveError } = page === "entry"
 				? await supabase.rpc("create_entry", {
 					p_student_id: Number(selectedStudent.id),
-					p_assignment: assignment,
+					p_assignment_id: assignmentId,
 					p_submission_link: submissionLink.trim(),
 					...(notes.trim() ? { p_notes: notes.trim() } : {}),
 					...(date ? { p_date: date } : {}),
@@ -78,7 +94,7 @@ export default function DraftPage({ page, semesters, semesterId, initialStudent,
 				});
 			if (saveError) {
 				if (page === "entry" && saveError.code === "23505" &&
-					(saveError.message.includes("entry_student_assignment_unique_idx") || saveError.message.includes("entry_student_assignment_key_unique_idx"))) {
+					(saveError.message.includes("entry_student_assignment_id_unique_idx") || saveError.message.includes("entry_student_assignment_unique_idx") || saveError.message.includes("entry_student_assignment_key_unique_idx"))) {
 					setError("duplicate-entry");
 					return;
 				}
@@ -86,8 +102,8 @@ export default function DraftPage({ page, semesters, semesterId, initialStudent,
 			}
 			if (!data) throw new Error("The database did not return the saved record. Check before retrying.");
 
-			setAssignmentType("");
-			setAssignmentNumber("");
+			setAssignmentId(null);
+			setAssignmentVersion((version) => version + 1);
 			setSubmissionLink("");
 			setNotes("");
 			setDescription("");
@@ -129,23 +145,14 @@ export default function DraftPage({ page, semesters, semesterId, initialStudent,
 			<form className="draft-fields" onSubmit={save} onChange={() => setSuccess(null)}>
 				{page === "entry" ? (
 					<>
-						<div className="draft-assignment">
-							<label className="field">
-								<span>Assignment</span>
-								<select value={assignmentType} onChange={(event) => {
-									setAssignmentType(ASSIGNMENT_TYPES.find((type) => type === event.target.value) ?? "");
-									setAssignmentNumber("");
-								}} required disabled={busy}>
-									<option value="">Choose an assignment...</option>
-									{ASSIGNMENT_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
-								</select>
-							</label>
-							{assignmentType && assignmentType !== "Final Exam" && (
-								<label className="field">
-									<span>Number</span>
-									<input type="text" inputMode="numeric" pattern="[0-9]+" placeholder="Number" value={assignmentNumber} onChange={(event) => setAssignmentNumber(event.target.value)} required disabled={busy} />
-								</label>
+						<div className="field">
+							<span>Assignment</span>
+							{assignments === null ? (
+								<p className="muted" role="status">Loading assignments...</p>
+							) : (
+								<AssignmentPicker key={assignmentVersion} assignments={assignments} valueId={assignmentId} onChange={setAssignmentId} disabled={busy} />
 							)}
+							{assignments?.length === 0 && <small className="muted">No assignments yet. Import them in Settings → Import assignments.</small>}
 						</div>
 						<label className="field">
 							<span>Submission link</span>

@@ -59,25 +59,20 @@ node scripts/apply-schema.mjs
   ```
   Do not do this on a project with real student data.
 
-Each student may have only one AI entry per assignment per semester. Assignment names are
-compared without regard to capitalization or surrounding spaces; numbered `HW` and
-`Homework` names also match (for example, `HW 01` and `Homework 1`). The unique index in
-`schema.sql` also applies to existing databases, but it cannot be created while duplicates
-exist. Before applying it, find duplicate groups with:
+## Assignments
+
+Assignments live in their own `assignment` table (just a name each, not tied to a semester), filled by **Settings → Import assignments** from a Canvas gradebook export (`create_assignments_bulk`; the list is read with `read_assignments`). An entry points at one with `entry.assignment_id` (a foreign key, `on delete restrict`), so only a real assignment can be saved. `read_entries` and `read_entry_history` read through the `entry_with_assignment` / `entry_history_with_assignment` views, which add the assignment's name as `assignment`, so the app still sees a name on every entry.
+
+A student has at most one AI entry per assignment (a unique index on `entry(student_id, assignment_id)`; since a student row belongs to one semester, the same assignment can have an entry for the same person in a different semester). `assignment_key()` decides whether two names are the same assignment: capitalization and spacing are ignored, and numbered `HW 01` and `Homework 1` match. `schema.sql` also converts a database that still has the old free-text `entry.assignment` column: each distinct name becomes an `assignment` row, entries and their history point at it, and the text columns are dropped. That conversion cannot make the unique index if one student has two entries for names `assignment_key()` treats as the same; find them first with:
 
 ```sql
-select student_id,
-       regexp_replace(lower(trim(assignment)), '^(hw|homework)[[:space:]]*0*([0-9]+)$', 'homework \2') as assignment,
-       array_agg(id order by id) as entry_ids
+select student_id, public.assignment_key(assignment) as assignment, array_agg(id order by id) as entry_ids
 from public.entry
-group by student_id, regexp_replace(lower(trim(assignment)), '^(hw|homework)[[:space:]]*0*([0-9]+)$', 'homework \2')
+group by student_id, public.assignment_key(assignment)
 having count(*) > 1;
 ```
 
-Review and resolve duplicates manually before rerunning `schema.sql`; no entries are removed
-automatically. Since a student row belongs to one semester, the same assignment can have an
-entry for the same person in a different semester. Apply `rpc/read_entries.sql` after
-`schema.sql` so assignment searches also recognize the two homework names.
+Review and resolve duplicates manually before running `schema.sql`; no entries are removed automatically.
 
 ## How access works (summary)
 

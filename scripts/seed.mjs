@@ -13,7 +13,7 @@
 // in with your own staff account and the data shows up. The data is the same every run (fixed
 // random seed), so two people seeding get identical results.
 import { connect } from "./lib/db.mjs";
-import { SEED_EMAIL_LIKE, SEED_SEMESTER } from "./lib/seed-marker.mjs";
+import { SEED_ASSIGNMENT_SUFFIX, SEED_EMAIL_LIKE, SEED_SEMESTER } from "./lib/seed-marker.mjs";
 
 // --- repeatable randomness -------------------------------------------------
 function mulberry32(seed) {
@@ -269,19 +269,26 @@ try {
   const studentIdByNetId = new Map(studentRows.rows.map((r) => [r.net_id, r.id]));
   const studentIds = data.students.map((s) => studentIdByNetId.get(s.net_id));
 
+  // The assignments the entries point at, labeled so unseed.mjs can tell them from real ones.
+  const assignmentRows = await client.query(
+    "insert into public.assignment (name) select * from unnest($1::text[]) returning id, name",
+    [ASSIGNMENTS.map((a) => a.name + SEED_ASSIGNMENT_SUFFIX)],
+  );
+  const assignmentIdByName = new Map(assignmentRows.rows.map((r) => [r.name, r.id]));
+
   // entered_by is given explicitly: there's no signed-in user here for its default to find.
   // created_at is the entry's date (at noon UTC) so the edit times below line up after it.
   // `order by ord` makes the new ids come back in the same order as data.entries.
   const entryInsert = await client.query(
-    `insert into public.entry (student_id, assignment, notes, entered_by, date, submission_link, resolved, created_at)
-     select student_id, assignment, notes, entered_by, date, link, resolved, (date + time '12:00') at time zone 'UTC'
-     from unnest($1::bigint[], $2::text[], $3::text[], $4::bigint[], $5::date[], $6::text[], $7::boolean[])
-       with ordinality as t(student_id, assignment, notes, entered_by, date, link, resolved, ord)
+    `insert into public.entry (student_id, assignment_id, notes, entered_by, date, submission_link, resolved, created_at)
+     select student_id, assignment_id, notes, entered_by, date, link, resolved, (date + time '12:00') at time zone 'UTC'
+     from unnest($1::bigint[], $2::bigint[], $3::text[], $4::bigint[], $5::date[], $6::text[], $7::boolean[])
+       with ordinality as t(student_id, assignment_id, notes, entered_by, date, link, resolved, ord)
      order by ord
      returning id`,
     [
       data.entries.map((e) => studentIds[e.studentIndex]),
-      data.entries.map((e) => e.assignment),
+      data.entries.map((e) => assignmentIdByName.get(e.assignment + SEED_ASSIGNMENT_SUFFIX)),
       data.entries.map((e) => e.notes),
       data.entries.map((e) => staffIds[e.staffIndex]),
       data.entries.map((e) => e.date),

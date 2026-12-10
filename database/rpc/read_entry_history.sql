@@ -28,11 +28,11 @@ create function public.read_entry_history(
   p_student_id  bigint default null,
   p_semester_id bigint default null
 )
-returns setof public.entry_history
+returns setof public.entry_history_with_assignment
 language sql stable
 set search_path = ''
 as $$
-  select h.* from public.entry_history h
+  select h.* from public.entry_history_with_assignment h
   where (p_entry_id   is null or h.entry_id = p_entry_id)
     and (p_changed_by is null or h.changed_by = p_changed_by)
     and (p_student_id is null or h.student_id = p_student_id)

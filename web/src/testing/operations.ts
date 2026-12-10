@@ -3,7 +3,7 @@
 // match that function's argument name exactly (p_ prefix included). Keep the two in sync.
 // Operations whose SQL file doesn't exist yet report "not implemented" when run.
 
-export type ParamType = 'text' | 'number' | 'boolean' | 'date' | 'number[]'
+export type ParamType = 'text' | 'number' | 'boolean' | 'date' | 'number[]' | 'text[]'
 
 export interface Param {
   name: string
@@ -35,6 +35,21 @@ const rawOperations: Operation[] = [
       { name: 'p_online', type: 'boolean', optional: true },
       { name: 'p_net_id', type: 'text', optional: true },
     ],
+  },
+  {
+    label: 'Read assignments (filter by any of these)',
+    group: 'Assignments',
+    fn: 'read_assignments',
+    params: [
+      { name: 'p_id', type: 'number', optional: true },
+      { name: 'p_name', type: 'text', optional: true },
+    ],
+  },
+  {
+    label: 'Create assignments (several, separated by commas)',
+    group: 'Assignments',
+    fn: 'create_assignments_bulk',
+    params: [{ name: 'p_names', type: 'text[]' }],
   },
   {
     label: 'Read entries (filter by any of these)',
@@ -180,7 +195,7 @@ const rawOperations: Operation[] = [
     fn: 'create_entry',
     params: [
       { name: 'p_student_id', type: 'number' },
-      { name: 'p_assignment', type: 'text' },
+      { name: 'p_assignment_id', type: 'number' },
       { name: 'p_submission_link', type: 'text' },
       { name: 'p_notes', type: 'text', optional: true },
       { name: 'p_date', type: 'date', optional: true },
@@ -192,7 +207,7 @@ const rawOperations: Operation[] = [
     fn: 'update_entry',
     params: [
       { name: 'p_id', type: 'number' },
-      { name: 'p_assignment', type: 'text', optional: true },
+      { name: 'p_assignment_id', type: 'number', optional: true },
       { name: 'p_submission_link', type: 'text', optional: true },
       { name: 'p_notes', type: 'text', optional: true },
       { name: 'p_date', type: 'date', optional: true },
@@ -273,6 +288,9 @@ export function buildArgs(
         args[p.name] = n
         break
       }
+      case 'text[]':
+        args[p.name] = raw.split(',').map((item) => item.trim()).filter(Boolean)
+        break
       case 'number[]': {
         const nums = raw.split(',').map((s) => Number(s.trim()))
         if (nums.some((n) => Number.isNaN(n))) return { error: `${p.name} must be numbers separated by commas.` }

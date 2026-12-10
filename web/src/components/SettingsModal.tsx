@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import ImportSettings from './ImportSettings'
+import CanvasImport from './CanvasImport'
 import PreferencesSettings from './PreferencesSettings'
 import SemesterSettings from './SemesterSettings'
 import type { Semester } from '../lib/semester'
@@ -63,7 +63,7 @@ export default function SettingsModal({
           <button className={tab === 'staff' ? 'tab active' : 'tab'} onClick={() => setTab('staff')}>Staff</button>
           <button className={tab === 'students' ? 'tab active' : 'tab'} onClick={() => setTab('students')}>Students</button>
           <button className={tab === 'preferences' ? 'tab active' : 'tab'} onClick={() => setTab('preferences')}>Preferences</button>
-          <button className={tab === 'import' ? 'tab active' : 'tab'} onClick={() => setTab('import')}>Import</button>
+          <button className={tab === 'import' ? 'tab active' : 'tab'} onClick={() => setTab('import')}>Import from Canvas</button>
         </nav>
 
         <div className="modal-body settings">
@@ -71,7 +71,7 @@ export default function SettingsModal({
           {tab === 'staff' && <StaffSettings />}
           {tab === 'students' && <StudentSettings semesters={semesters} semesterId={semesterId} onChanged={onStudentsImported} />}
           {tab === 'preferences' && <PreferencesSettings />}
-          {tab === 'import' && <ImportSettings onImported={onStudentsImported} />}
+          {tab === 'import' && <CanvasImport onStudentsImported={onStudentsImported} />}
         </div>
       </div>
     </div>

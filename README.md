@@ -57,7 +57,7 @@ Action card UI rough draft drawing
           - [x] Test that setting active=False disallows a staff to sign in (takes 1 hour to refresh)
           - [x] Test that deleting staff removes from `auth.users`
     - [ ] (OPTIONAL) Chrome extension that routes AI grades to the website automatically
-    - [ ] (OPTIONAL) Add tables to define allowable homework assignments names (so you don't get nonmatching entries like 'Homework 3b' vs 'HW3B')
+    - [x] (OPTIONAL) Add tables to define allowable homework assignments names (so you don't get nonmatching entries like 'Homework 3b' vs 'HW3B')
 - Week of Nov 30 - Dec 4:
     - [x] Add ability to view all students under one staff/section
     - [ ] Add ability to search for parts of entry notes (e.g. "all entries where notes talked about inline code completion")
@@ -80,6 +80,6 @@ Action card UI rough draft drawing
     - [x] PRESENT ON DEC 2
 - Week of Dec 7-10:
     - [ ] Research FERPA (and BYU specific rules) more
-    - [ ] Research Supabase uptime and how they handle database failure (backups?)
-    - [ ] (OPTIONAL) Implement audit log/ edit history if staff A creates an entry/action and staff B edits it. 
+    - [x] Research Supabase uptime and how they handle database failure (backups?)
+    - [x] (OPTIONAL) Implement audit log/ edit history if staff A creates an entry/action and staff B edits it. 
 

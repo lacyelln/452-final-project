@@ -112,7 +112,7 @@ export default function Testing() {
             <input
               type={p.type === 'date' ? 'date' : 'text'}
               value={values[p.name] ?? ''}
-              placeholder={p.type === 'number[]' ? '1, 2, 3' : p.type === 'number' ? '123' : ''}
+              placeholder={p.type === 'number[]' ? '1, 2, 3' : p.type === 'text[]' ? 'Lab 1a, Lab 1b' : p.type === 'number' ? '123' : ''}
               onChange={(e) => setValues({ ...values, [p.name]: e.target.value })}
             />
           )}

@@ -24,6 +24,8 @@
 -- Notes specific to this one:
 --   * Any active staff member can read every entry (the "staff can read entries" policy).
 --   * Replaces the old read_entries_for_student: use p_student_id instead.
+--   * Rows come from the entry_with_assignment view: every entry column (including assignment_id)
+--     plus `assignment`, the assignment's name from the assignment table.
 -- Requires schema.sql, functions.sql and policies.sql first.
 
 begin;
@@ -39,11 +41,11 @@ create function public.read_entries(
   p_assignment  text   default null,
   p_entered_by  bigint default null
 )
-returns setof public.entry
+returns setof public.entry_with_assignment
 language sql stable
 set search_path = ''
 as $$
-  select e.* from public.entry e
+  select e.* from public.entry_with_assignment e
   where (p_id          is null or e.id = p_id)
     and (p_student_id  is null or e.student_id = p_student_id)
     and (p_semester_id is null or exists (

@@ -15,7 +15,7 @@ begin;
 -- insert/update on that table to specific columns.)
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on
-  public.semester, public.student, public.staff, public.entry, public.action
+  public.semester, public.student, public.staff, public.assignment, public.entry, public.action
   to authenticated;
 
 -- Each block drops the policy first so the file can be re-run (CREATE POLICY has no "if not exists").
@@ -25,6 +25,10 @@ grant select, insert, update, delete on
 
 drop policy if exists "active staff" on public.semester;
 create policy "active staff" on public.semester
+  for all to authenticated using ((select public.is_active_staff()));
+
+drop policy if exists "active staff" on public.assignment;
+create policy "active staff" on public.assignment
   for all to authenticated using ((select public.is_active_staff()));
 
 drop policy if exists "active staff" on public.student;
@@ -95,6 +99,10 @@ create policy "staff can delete actions" on public.action
 -- through the foreign key's `on delete cascade` when their entry/action is deleted.
 revoke all on public.entry_history, public.action_history from anon, authenticated;
 grant select on public.entry_history, public.action_history to authenticated;
+
+-- The views the read functions use (they follow the caller's row level security).
+revoke all on public.entry_with_assignment, public.entry_history_with_assignment from anon;
+grant select on public.entry_with_assignment, public.entry_history_with_assignment to authenticated;
 
 drop policy if exists "staff can read entry history" on public.entry_history;
 create policy "staff can read entry history" on public.entry_history
