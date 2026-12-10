@@ -1,22 +1,8 @@
+import type { ActionRecord, EntryRecord } from './editHistory'
 import { supabase } from './supabase'
 
-export interface HistoryEntry {
-  id: number
-  student_id: number
-  assignment: string
-  date: string
-  notes: string | null
-  submission_link: string
-  entered_by: number
-  resolved: boolean
-}
-
-export interface HistoryAction {
-  id: number
-  student_id: number
-  description: string
-  date: string
-}
+export type HistoryEntry = EntryRecord
+export type HistoryAction = ActionRecord
 
 export interface History {
   entries: HistoryEntry[]

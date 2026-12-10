@@ -20,6 +20,10 @@ Why this order: everything refers to the tables, and the policies call `is_activ
 
 Each file is wrapped in its own transaction, so a failure rolls back only that file.
 
+## Edit history
+
+Entries and actions keep `entered_by` (the original author) forever. When one is edited, a trigger in `triggers.sql` stamps `updated_by`/`updated_at` on it (shown as "Last updated by") and saves the version it replaced into `entry_history` / `action_history`: the old values, who wrote that version and when, and who replaced it and when. Clients can only read the history tables (`read_entry_history`, `read_action_history`); only the trigger writes them, and they are deleted along with their entry/action.
+
 ## How to run
 
 **Option A: script** (runs every file above in order, including all of `rpc/`)

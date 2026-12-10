@@ -60,4 +60,90 @@ create trigger staff_remove_login
   for each row
   execute function public.remove_auth_user_on_staff_removed();
 
+-- Edit history for entries and actions. Before an entry/action row is updated, if one of its
+-- editable values really changes, this (1) stamps updated_by/updated_at on the row and
+-- (2) saves the version being replaced into entry_history/action_history.
+--   * A signed-in user is always recorded as the editor, with the current time, whatever
+--     the client sent, so it can't be forged.
+--   * A direct database connection has no signed-in user (current_staff_id() is null). It
+--     may set updated_by/updated_at itself (the seed script does, to make test edits);
+--     if it doesn't, the time is now and the editor is the original author.
+-- Security definer because clients have no insert privilege on the history tables.
+create or replace function public.record_entry_edit()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  editor bigint := public.current_staff_id();
+begin
+  if (old.student_id, old.assignment, old.notes, old.date, old.submission_link, old.resolved)
+     is not distinct from
+     (new.student_id, new.assignment, new.notes, new.date, new.submission_link, new.resolved) then
+    return new; -- nothing the user can see changed
+  end if;
+
+  if editor is not null then
+    new.updated_by := editor;
+    new.updated_at := now();
+  else
+    new.updated_by := coalesce(new.updated_by, old.entered_by);
+    if new.updated_at is not distinct from old.updated_at then new.updated_at := now(); end if;
+  end if;
+
+  insert into public.entry_history
+    (entry_id, student_id, assignment, notes, date, submission_link, resolved,
+     written_by, written_at, changed_by, changed_at)
+  values
+    (old.id, old.student_id, old.assignment, old.notes, old.date, old.submission_link, old.resolved,
+     coalesce(old.updated_by, old.entered_by), coalesce(old.updated_at, old.created_at),
+     new.updated_by, new.updated_at);
+  return new;
+end;
+$$;
+
+create or replace function public.record_action_edit()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  editor bigint := public.current_staff_id();
+begin
+  if (old.student_id, old.action_type, old.description, old.date)
+     is not distinct from
+     (new.student_id, new.action_type, new.description, new.date) then
+    return new;
+  end if;
+
+  if editor is not null then
+    new.updated_by := editor;
+    new.updated_at := now();
+  else
+    new.updated_by := coalesce(new.updated_by, old.entered_by);
+    if new.updated_at is not distinct from old.updated_at then new.updated_at := now(); end if;
+  end if;
+
+  insert into public.action_history
+    (action_id, student_id, action_type, description, date,
+     written_by, written_at, changed_by, changed_at)
+  values
+    (old.id, old.student_id, old.action_type, old.description, old.date,
+     coalesce(old.updated_by, old.entered_by), coalesce(old.updated_at, old.created_at),
+     new.updated_by, new.updated_at);
+  return new;
+end;
+$$;
+
+revoke execute on function public.record_entry_edit() from public, anon, authenticated;
+revoke execute on function public.record_action_edit() from public, anon, authenticated;
+
+drop trigger if exists entry_record_edit on public.entry;
+create trigger entry_record_edit
+  before update on public.entry
+  for each row execute function public.record_entry_edit();
+
+drop trigger if exists action_record_edit on public.action;
+create trigger action_record_edit
+  before update on public.action
+  for each row execute function public.record_action_edit();
+
 commit;

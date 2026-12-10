@@ -1,4 +1,5 @@
 import { externalUrl, formatDate } from '../lib/format'
+import AuthorLine from './AuthorLine'
 import HoverTip from './HoverTip'
 
 interface Props {
@@ -9,11 +10,14 @@ interface Props {
   notes?: string | null
   student?: { full_name: string; net_id: string } // pass it where the student isn't already obvious
   author: string // who wrote the entry
+  updatedBy?: string | null // who edited it last (shown instead of the author once it has been edited)
+  updatedAt?: string | null
+  onViewHistory?: () => void // shows a View history button when given
   className?: string
 }
 
 // One AI-use entry as a fixed-size card. Rendered inside a <ul className="history-list">.
-export default function EntryCard({ assignment, date, semester, submissionLink, notes, student, author, className }: Props) {
+export default function EntryCard({ assignment, date, semester, submissionLink, notes, student, author, updatedBy = null, updatedAt = null, onViewHistory, className }: Props) {
   const url = externalUrl(submissionLink)
 
   return (
@@ -43,7 +47,8 @@ export default function EntryCard({ assignment, date, semester, submissionLink, 
           Student: <HoverTip label={student.full_name} tip={`netId: ${student.net_id}`} />
         </span>
       )}
-      <span>Written by: {author}</span>
+      <AuthorLine writtenBy={author} updatedBy={updatedBy} updatedAt={updatedAt} />
+      {onViewHistory && <button type="button" className="history-link" onClick={onViewHistory}>View history</button>}
       {notes && <p>{notes}</p>}
     </li>
   )

@@ -49,6 +49,17 @@ const rawOperations: Operation[] = [
     ],
   },
   {
+    label: 'Read entry edit history (filter by any of these)',
+    group: 'Entries',
+    fn: 'read_entry_history',
+    params: [
+      { name: 'p_entry_id', type: 'number', optional: true },
+      { name: 'p_changed_by', type: 'number', optional: true },
+      { name: 'p_student_id', type: 'number', optional: true },
+      { name: 'p_semester_id', type: 'number', optional: true },
+    ],
+  },
+  {
     label: 'Set entry resolved',
     group: 'Entries',
     fn: 'set_entry_resolved',
@@ -128,6 +139,17 @@ const rawOperations: Operation[] = [
     group: 'Actions',
     fn: 'read_actions_for_student',
     params: [{ name: 'p_student_id', type: 'number' }],
+  },
+  {
+    label: 'Read action edit history (filter by any of these)',
+    group: 'Actions',
+    fn: 'read_action_history',
+    params: [
+      { name: 'p_action_id', type: 'number', optional: true },
+      { name: 'p_changed_by', type: 'number', optional: true },
+      { name: 'p_student_id', type: 'number', optional: true },
+      { name: 'p_semester_id', type: 'number', optional: true },
+    ],
   },
   {
     label: 'Create student action',

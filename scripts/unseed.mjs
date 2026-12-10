@@ -16,6 +16,13 @@ try {
   // Order matters. entry/action.entered_by use `on delete restrict`, so the seed staff can only be
   // deleted once nothing refers to them, and a semester can only be deleted once it has no students.
   const seedStaff = "(select id from public.staff where email like $1)";
+  // Edit history rows block deleting the staff who wrote or changed them (on delete restrict), and
+  // normally disappear with their entry/action. Deleting any that name seed staff first makes
+  // sure of it, even for a real entry that a seeded account somehow edited.
+  const entryHistory = await client.query(
+    `delete from public.entry_history where changed_by in ${seedStaff} or written_by in ${seedStaff}`, [SEED_EMAIL_LIKE]);
+  const actionHistory = await client.query(
+    `delete from public.action_history where changed_by in ${seedStaff} or written_by in ${seedStaff}`, [SEED_EMAIL_LIKE]);
   const entriesByStaff = await client.query(`delete from public.entry where entered_by in ${seedStaff}`, [SEED_EMAIL_LIKE]);
   const actionsByStaff = await client.query(`delete from public.action where entered_by in ${seedStaff}`, [SEED_EMAIL_LIKE]);
   // Deleting the students also deletes their entries and actions (cascade), whoever wrote them.
@@ -34,7 +41,8 @@ try {
     console.log(
       `Done. Deleted ${staff.rowCount} staff, ${semesters.rowCount} semester, ${students.rowCount} students ` +
         `(their entries and actions went with them), plus ${entriesByStaff.rowCount} entries and ` +
-        `${actionsByStaff.rowCount} actions the seed staff had written on other students.`,
+        `${actionsByStaff.rowCount} actions the seed staff had written on other students, and ` +
+        `${entryHistory.rowCount + actionHistory.rowCount} rows of edit history.`,
     );
   }
 } catch (err) {

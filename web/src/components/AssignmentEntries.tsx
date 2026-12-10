@@ -5,16 +5,11 @@ import { groupNotes } from '../lib/groupNotes'
 import type { Semester } from '../lib/semester'
 import { supabase } from '../lib/supabase'
 import { externalUrl, formatDate } from '../lib/format'
+import type { EntryRecord } from '../lib/editHistory'
+import AuthorLine from './AuthorLine'
+import EditHistory from './EditHistory'
 
-interface EntryRow {
-  id: number
-  student_id: number
-  assignment: string
-  date: string
-  notes: string | null
-  submission_link: string
-  entered_by: number
-}
+type EntryRow = EntryRecord
 
 interface Student {
   id: number
@@ -85,6 +80,7 @@ export default function AssignmentEntries({
 }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [notesFor, setNotesFor] = useState<string | null>(null)
+  const [historyOf, setHistoryOf] = useState<EntryRow | null>(null) // the entry whose edit history is open
   const key = `${searchTerm}|${semesterId ?? 'all'}`
   const showNotes = notesFor === key
 
@@ -146,7 +142,14 @@ export default function AssignmentEntries({
                     <span className="student-netid">(netId: {student?.net_id ?? '?'})</span>
                     <span>{formatDate(entry.date)}</span>
                     {semester && <span>{semester}</span>}
-                    <span>Written by: {loaded.staffNames.get(entry.entered_by) ?? 'Unknown staff'}</span>
+                    <AuthorLine
+                      writtenBy={loaded.staffNames.get(entry.entered_by) ?? 'Unknown staff'}
+                      updatedBy={entry.updated_by === null ? null : (loaded.staffNames.get(entry.updated_by) ?? 'Unknown staff')}
+                      updatedAt={entry.updated_at}
+                    />
+                    {entry.updated_at && (
+                      <button type="button" className="history-link" onClick={() => setHistoryOf(entry)}>View history</button>
+                    )}
                     {url && (
                       <span>
                         <a href={url} target="_blank" rel="noopener noreferrer">View submission</a>
@@ -164,6 +167,7 @@ export default function AssignmentEntries({
           </ul>
         </>
       )}
+      {historyOf && <EditHistory kind="entry" record={historyOf} staffNames={loaded.staffNames} onClose={() => setHistoryOf(null)} />}
     </section>
   )
 }

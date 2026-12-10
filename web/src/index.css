@@ -816,3 +816,23 @@ select:focus { outline: none; border-color: var(--byu-royal); box-shadow: 0 0 0 
 .student-table-name { font-weight: 600; overflow-wrap: anywhere; }
 .field-warning { color: #b45309; font-weight: 600; font-size: 0.82rem; }
 .edit-student-form input[aria-invalid='true'] { border-color: #d97706; }
+
+/* Edit history popup: the current version, then greyed copies of the versions edits replaced */
+.edit-history[open] { width: min(100% - 2rem, 44rem); }
+.edit-versions { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.edit-version { display: grid; gap: 0.35rem; padding: 1rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem; overflow-wrap: anywhere; }
+.edit-version-top { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.edit-version strong { color: var(--byu-navy); font-size: 1rem; }
+.edit-version span { color: var(--muted); }
+.edit-version-tag { flex: none; font-size: 0.8rem; font-weight: 600; }
+.edit-version.current { border-color: var(--byu-royal); background: #fff; }
+.edit-version.past { background: #f1f3f5; border-color: #d5dae0; color: #6b7480; }
+.edit-version.past strong { color: #6b7480; }
+.edit-version.past a { color: #6b7480; }
+.edit-version-body { margin: 0; white-space: pre-wrap; }
+.edit-version-body.none { font-style: italic; color: var(--muted); }
+.edit-version a { width: fit-content; color: var(--byu-royal-dark); }
+.history-link { padding: 0; border: 0; background: none; color: var(--byu-royal); font: inherit; font-size: inherit; text-decoration: underline; cursor: pointer; }
+.entry-details-buttons { display: flex; justify-content: flex-end; gap: 0.5rem; }
+.ta-edited-toggle { display: flex; align-items: center; gap: 0.5rem; width: fit-content; font-weight: 600; color: var(--byu-navy); cursor: pointer; }
+.ta-edited-toggle input { flex: none; width: 1rem; height: 1rem; margin: 0; padding: 0; accent-color: var(--byu-royal); }

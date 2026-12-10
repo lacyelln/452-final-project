@@ -79,11 +79,19 @@ create table if not exists public.entry (
   entered_by      bigint not null default public.current_staff_id() references public.staff(id) on delete restrict,
   date            date not null default current_date,
   submission_link varchar not null,
-  resolved        boolean not null default false
+  resolved        boolean not null default false,
+  created_at      timestamptz not null default now(),
+  -- Filled in by the edit trigger (triggers.sql), never by the client: who changed this entry
+  -- last and when. Both stay null until the entry is edited. entered_by is never overwritten.
+  updated_by      bigint references public.staff(id) on delete set null,
+  updated_at      timestamptz
 );
 
--- For databases created before the resolved column existed (create table above skips them).
+-- For databases created before these columns existed (create table above skips them).
 alter table public.entry add column if not exists resolved boolean not null default false;
+alter table public.entry add column if not exists created_at timestamptz not null default now();
+alter table public.entry add column if not exists updated_by bigint references public.staff(id) on delete set null;
+alter table public.entry add column if not exists updated_at timestamptz;
 
 -- Something done about a student as a whole (not tied to one assignment), so it is
 -- separate from entries. Deleting a student deletes their actions (cascade).
@@ -93,11 +101,56 @@ create table if not exists public.action (
   action_type  public.action_type not null default 'other',
   description  varchar not null,
   date         date not null default current_date,
-  entered_by   bigint not null default public.current_staff_id() references public.staff(id) on delete restrict
+  entered_by   bigint not null default public.current_staff_id() references public.staff(id) on delete restrict,
+  created_at   timestamptz not null default now(),
+  updated_by   bigint references public.staff(id) on delete set null, -- see entry.updated_by
+  updated_at   timestamptz
 );
 
 -- Backfill existing databases; existing actions default to the catch-all category.
 alter table public.action add column if not exists action_type public.action_type not null default 'other';
+alter table public.action add column if not exists created_at timestamptz not null default now();
+alter table public.action add column if not exists updated_by bigint references public.staff(id) on delete set null;
+alter table public.action add column if not exists updated_at timestamptz;
+
+-- Edit history. Every time an entry or action is edited, the trigger in triggers.sql saves
+-- the version it replaced as one row here, so nothing is lost when people edit in turn.
+-- Each row is a snapshot of the OLD values plus who wrote that version (written_by/written_at:
+-- the original author for the first edit, the previous editor after that) and who replaced
+-- it (changed_by/changed_at). Clients can only read these tables. Deleting the entry/action
+-- (or its student) deletes its history too.
+create table if not exists public.entry_history (
+  id              bigint generated always as identity primary key,
+  entry_id        bigint not null references public.entry(id) on delete cascade,
+  student_id      bigint not null,
+  assignment      varchar not null,
+  notes           varchar,
+  date            date not null,
+  submission_link varchar not null,
+  resolved        boolean not null,
+  written_by      bigint not null references public.staff(id) on delete restrict,
+  written_at      timestamptz not null,
+  changed_by      bigint not null references public.staff(id) on delete restrict,
+  changed_at      timestamptz not null default now()
+);
+
+create table if not exists public.action_history (
+  id           bigint generated always as identity primary key,
+  action_id    bigint not null references public.action(id) on delete cascade,
+  student_id   bigint not null,
+  action_type  public.action_type not null,
+  description  varchar not null,
+  date         date not null,
+  written_by   bigint not null references public.staff(id) on delete restrict,
+  written_at   timestamptz not null,
+  changed_by   bigint not null references public.staff(id) on delete restrict,
+  changed_at   timestamptz not null default now()
+);
+
+create index if not exists entry_history_entry_id_idx   on public.entry_history(entry_id);
+create index if not exists entry_history_changed_by_idx on public.entry_history(changed_by);
+create index if not exists action_history_action_id_idx   on public.action_history(action_id);
+create index if not exists action_history_changed_by_idx on public.action_history(changed_by);
 
 -- Postgres does not index foreign keys automatically. 
 -- Allows fast lookup of "all actions" or "all entries" for a given student
@@ -123,6 +176,8 @@ alter table public.student enable row level security;
 alter table public.staff   enable row level security;
 alter table public.entry   enable row level security;
 alter table public.action  enable row level security;
+alter table public.entry_history  enable row level security;
+alter table public.action_history enable row level security;
 
 commit;
 

@@ -90,4 +90,18 @@ drop policy if exists "staff can delete actions" on public.action;
 create policy "staff can delete actions" on public.action
   for delete to authenticated using ((select public.is_active_staff()));
 
+-- Edit history tables: active staff can read them; nobody can write them from the client.
+-- Only the edit triggers (triggers.sql, security definer) insert rows, and rows disappear
+-- through the foreign key's `on delete cascade` when their entry/action is deleted.
+revoke all on public.entry_history, public.action_history from anon, authenticated;
+grant select on public.entry_history, public.action_history to authenticated;
+
+drop policy if exists "staff can read entry history" on public.entry_history;
+create policy "staff can read entry history" on public.entry_history
+  for select to authenticated using ((select public.is_active_staff()));
+
+drop policy if exists "staff can read action history" on public.action_history;
+create policy "staff can read action history" on public.action_history
+  for select to authenticated using ((select public.is_active_staff()));
+
 commit;
