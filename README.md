@@ -70,7 +70,7 @@ Action card UI rough draft drawing
     - [ ] (OPTIONAL) Add canvas integration to automatically send emails when you flag someone
       - [ ] Integrate this with the extension as well
     - [x] (OPTIONAL) Either change view or add optional "timeline" view to see entries/actions for a student together on a timeline
-    - [ ] (OPTIONAL) Add 'role' column to `staff` table to specify and sort between TAs and Professor staff members
+    - [x] (OPTIONAL) Add 'role' column to `staff` table to specify and sort between TAs and Professor staff members
       - [ ] Stricter allowances on who can add/delete/edit other staff?
     - [x] Do everything at once
     - [x] Add TA stats

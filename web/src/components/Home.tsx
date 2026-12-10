@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import type { Semester } from "../lib/semester";
 import type { ActionType } from "../lib/action";
 import { readAll } from "../lib/readAll";
@@ -80,6 +80,8 @@ function SectionLabel({ label, section, staff }: { label: string; section: numbe
 	return <HoverTip label={`${label} ${section}`} tip={names} />;
 }
 
+const COLLAPSE_MS = 600; // matches the .reveal transitions in index.css
+
 function StudentSearchResult({
 	student,
 	semesterName,
@@ -102,6 +104,10 @@ function StudentSearchResult({
 	onStudentSaved: (student: StudentResult) => void;
 }) {
 	const [open, setOpen] = useState(selected); // the details drop down (a student picked from the suggestions starts open)
+	const [wide, setWide] = useState(selected); // grid view: spans the row. Set at once on open, but only after the panel has closed on collapse
+	const [lockWidth, setLockWidth] = useState<number | null>(null);
+	const itemRef = useRef<HTMLLIElement>(null);
+	const beforeRect = useRef<DOMRect | null>(null);
 	const [everOpened, setEverOpened] = useState(selected); // the details load and build on first open, then stay so they can animate shut
 	const { viewMode } = usePreferences();
 	const [view, setView] = useState<"split" | "timeline">("split"); // entries and actions side by side in lists, or mixed on one timeline
@@ -116,7 +122,25 @@ function StudentSearchResult({
 	const [unresolving, setUnresolving] = useState(false);
 	const [unresolveError, setUnresolveError] = useState<string | null>(null);
 	const [editingStudent, setEditingStudent] = useState(false);
-	const details = [showSemester && semesterName, student.online && "Online"].filter(Boolean).join(" · ");
+	const details = showSemester ? semesterName : "";
+
+	// Grid column spans can't transition, so animate the card from its old box to its new one.
+	useLayoutEffect(() => {
+		const item = itemRef.current;
+		const before = beforeRect.current;
+		beforeRect.current = null;
+		if (!item || !before || viewMode !== "grid") return;
+		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+		const after = item.getBoundingClientRect();
+		const animation = item.animate(
+			[
+				{ width: `${before.width}px`, overflow: "hidden", transform: `translate(${before.left - after.left}px, ${before.top - after.top}px)` },
+				{ width: `${after.width}px`, overflow: "hidden", transform: "none" },
+			],
+			{ duration: COLLAPSE_MS, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+		);
+		return () => animation.cancel();
+	}, [wide, viewMode]);
 
 	useEffect(() => {
 		if (!everOpened) return;
@@ -132,7 +156,14 @@ function StudentSearchResult({
 
 	function toggle() {
 		setEverOpened(true);
-		setOpen((current) => !current);
+		const rect = itemRef.current?.getBoundingClientRect() ?? null;
+		beforeRect.current = rect;
+		setWide(!open);
+		if (open && rect && viewMode === "grid") { // closing: keep the contents at the wide layout while the card narrows
+			setLockWidth(rect.width);
+			window.setTimeout(() => setLockWidth(null), COLLAPSE_MS);
+		}
+		setOpen(!open);
 	}
 
 	async function saveAction(actionType: ActionType, description: string) {
@@ -203,10 +234,19 @@ function StudentSearchResult({
 	);
 
 	return (
-		<li className="search-result">
+		<li ref={itemRef} className={wide ? "search-result wide" : "search-result"}>
 			<div className="student-result-top clickable" onClick={toggle}>
 				<div className="student-result-info">
-					<button type="button" className="student-name-button" aria-expanded={selected} onClick={(event) => { event.stopPropagation(); onSelect(); }}>{student.full_name}</button>
+					<span className="student-name-row">
+						<button type="button" className="student-name-button" aria-expanded={selected} onClick={(event) => { event.stopPropagation(); onSelect(); }}>{student.full_name}</button>
+						{student.online && (
+							<svg className="online-icon" role="img" aria-label="Online student" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+								<title>Online student</title>
+								<rect x="3" y="4" width="18" height="12" rx="2" />
+								<path d="M8 20h8M12 16v4" />
+							</svg>
+						)}
+					</span>
 					<span className="student-netid">(netId: {student.net_id})</span>
 					<SectionLabel
 						label="Lecture"
@@ -225,9 +265,9 @@ function StudentSearchResult({
 					className="btn btn-secondary btn-small ta-toggle"
 					aria-expanded={open}
 					aria-controls={panelId}
-					aria-label={`See more about ${student.full_name}, ${student.net_id}`}
+					aria-label={`${open ? "See less" : "See more"} about ${student.full_name}, ${student.net_id}`}
 				>
-					See more <span aria-hidden="true" className="ta-chevron">▾</span>
+					{open ? "See less" : "See more"} <span aria-hidden="true" className="ta-chevron">▾</span>
 				</button>
 				{selected && (
 					<div className="student-result-actions" onClick={(event) => event.stopPropagation()}>
@@ -237,7 +277,7 @@ function StudentSearchResult({
 				)}
 			</div>
 			<div id={panelId} className={open ? "reveal open" : "reveal"} inert={!open}>
-			<div className="reveal-inner">
+			<div className="reveal-inner" style={lockWidth === null ? undefined : { width: lockWidth - 40 }}>
 			{everOpened && (
 				<div className="view-toggle" role="group" aria-label="How to show entries and actions">
 					<button type="button" className={view === "split" ? "active" : undefined} aria-pressed={view === "split"} onClick={() => setView("split")}>Split view</button>
@@ -451,6 +491,7 @@ export default function Home({
 	semesterId: number | null;
 	refreshKey: number; // changes when students were added elsewhere, so the list reloads
 }) {
+	const { viewMode } = usePreferences();
 	const [query, setQuery] = useState("");
 	const [studentTerm, setStudentTerm] = useState(""); // the submitted student search ('' = everyone)
 	const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -581,7 +622,7 @@ export default function Home({
 					</h3>
 
 					{resultCount > 0 && (
-						<ul className="result-list">
+						<ul className={viewMode === "grid" ? "result-list student-grid" : "result-list"}>
 							{visibleStudents.map((student) => (
 								<StudentSearchResult
 									key={`${student.id}-${student.net_id}-${semesterId ?? "all"}-${String(student.id) === selectedStudentId}`} // remounts when picked, so a picked student starts open

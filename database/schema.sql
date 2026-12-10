@@ -16,6 +16,15 @@ exception
 end;
 $$;
 
+-- What a staff member is: a TA or a professor (shown as a colored label on the staff list).
+do $$
+begin
+  create type public.staff_role as enum ('TA', 'Professor');
+exception
+  when duplicate_object then null;
+end;
+$$;
+
 -- One row per term (e.g. 'Fall 2026').
 -- The three section lists say which section numbers exist this semester. The Canvas import uses
 -- them to tell whether a student's section is a lecture or a lab section, and which are online.
@@ -52,8 +61,12 @@ create table if not exists public.staff (
   sections    bigint[] not null default '{}', -- (lab and lecture numbers never overlap, so one generic column is enough).
   email       varchar not null unique check (email = lower(email)),
   active      boolean not null default true,
+  role        public.staff_role not null default 'TA',
   user_id     uuid unique references auth.users(id) on delete set null
 );
+
+-- For databases created before the role column existed (everyone already there becomes a TA).
+alter table public.staff add column if not exists role public.staff_role not null default 'TA';
 
 -- The staff.id of whoever is making the request (null if there's no active staff member
 -- behind the caller's JWT). Used as the default for entered_by below, so clients never

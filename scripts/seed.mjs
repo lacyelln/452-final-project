@@ -56,7 +56,7 @@ const daysAgo = (days) => {
 // `weight` is how much of the entry-writing each one does (Alice a lot, Felix hardly any).
 const STAFF = [
   { first: "Alice", last: "Seedson", sections: [1], weight: 30 },
-  { first: "Brian", last: "Testwell", sections: [2], weight: 22 },
+  { first: "Brian", last: "Testwell", sections: [2], weight: 22, role: "Professor" },
   { first: "Carla", last: "Dummy", sections: [11, 12], weight: 18 },
   { first: "Devon", last: "Sample", sections: [13, 14], weight: 14 },
   { first: "Elena", last: "Mockford", sections: [15, 16], weight: 9 },
@@ -247,8 +247,8 @@ try {
   const staffIds = [];
   for (const s of data.staff) {
     const result = await client.query(
-      "insert into public.staff (first_name, last_name, email, sections) values ($1, $2, $3, $4) returning id",
-      [s.first, s.last, s.email, s.sections],
+      "insert into public.staff (first_name, last_name, email, sections, role) values ($1, $2, $3, $4, $5) returning id",
+      [s.first, s.last, s.email, s.sections, s.role ?? "TA"],
     );
     staffIds.push(result.rows[0].id);
   }

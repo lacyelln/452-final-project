@@ -236,6 +236,7 @@ const rawOperations: Operation[] = [
       { name: 'p_last_name', type: 'text' },
       { name: 'p_email', type: 'text' },
       { name: 'p_sections', type: 'number[]', optional: true },
+      { name: 'p_role', type: 'text', optional: true }, // TA or Professor
     ],
   },
   {
@@ -249,6 +250,7 @@ const rawOperations: Operation[] = [
       { name: 'p_email', type: 'text', optional: true },
       { name: 'p_sections', type: 'number[]', optional: true },
       { name: 'p_active', type: 'boolean', optional: true },
+      { name: 'p_role', type: 'text', optional: true }, // TA or Professor
     ],
   },
   { label: 'Delete staff member', group: 'Staff', fn: 'delete_staff', params: [{ name: 'p_id', type: 'number' }] },

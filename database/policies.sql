@@ -47,8 +47,8 @@ create policy "active staff" on public.staff
 -- Revoking a table-level privilege also revokes its column-level grants, so each
 -- revoke-then-grant pair is safe to re-run. select and delete are left alone.
 revoke insert, update on public.staff from authenticated;
-grant insert (first_name, last_name, sections, email, active) on public.staff to authenticated;
-grant update (first_name, last_name, sections, email, active) on public.staff to authenticated;
+grant insert (first_name, last_name, sections, email, active, role) on public.staff to authenticated;
+grant update (first_name, last_name, sections, email, active, role) on public.staff to authenticated;
 
 -- `entry` and `action` tables: any active staff member can read and delete, but you can only add or
 -- edit rows as yourself. entered_by column defaults to current_staff_id(). 

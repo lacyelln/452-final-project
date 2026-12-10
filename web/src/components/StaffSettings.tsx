@@ -4,6 +4,10 @@ import { supabase } from "../lib/supabase";
 import { parseSectionList as parseSections } from "../lib/sections";
 import { useConfirm } from "../lib/useConfirm";
 import AddToggle from "./AddToggle";
+import Dropdown from "./Dropdown";
+
+type Role = "TA" | "Professor";
+const ROLES: Role[] = ["TA", "Professor"];
 
 interface StaffRow {
 	id: number;
@@ -12,6 +16,7 @@ interface StaffRow {
 	email: string;
 	sections: number[] | null;
 	active: boolean;
+	role: Role;
 	user_id: string | null; // the linked login, once they have signed in
 }
 
@@ -26,6 +31,7 @@ interface EditForm {
 	last_name: string;
 	email: string;
 	sections: string; // comma-separated
+	role: Role;
 }
 
 const fullName = (row: StaffRow) => `${row.first_name} ${row.last_name}`;
@@ -37,7 +43,7 @@ export default function StaffSettings() {
 	const myId = session?.user.id; // the signed-in user's login, to spot their own card
 	const [version, setVersion] = useState(0); // bump to reload the list
 	const [loaded, setLoaded] = useState<{ version: number; rows: StaffRow[]; error: string | null } | null>(null);
-	const [add, setAdd] = useState({ first_name: "", last_name: "", email: "", sections: "" });
+	const [add, setAdd] = useState<{ first_name: string; last_name: string; email: string; sections: string; role: Role }>({ first_name: "", last_name: "", email: "", sections: "", role: "TA" });
 	const [adding, setAdding] = useState(false); // is the add box open
 	const [editing, setEditing] = useState<EditForm | null>(null);
 	const [working, setWorking] = useState(false);
@@ -81,12 +87,13 @@ export default function StaffSettings() {
 				p_last_name: add.last_name,
 				p_email: add.email,
 				...(sections.length > 0 ? { p_sections: sections } : {}),
+				p_role: add.role,
 			}),
 		);
 		if (error)
 			setMessage(error.code === "23505" ? "A staff member with that email already exists." : error.message);
 		else {
-			setAdd({ first_name: "", last_name: "", email: "", sections: "" });
+			setAdd({ first_name: "", last_name: "", email: "", sections: "", role: "TA" });
 			setAdding(false);
 		}
 	}
@@ -104,6 +111,7 @@ export default function StaffSettings() {
 		if (editing.last_name.trim() !== original.last_name) changes.p_last_name = editing.last_name;
 		if (editing.email.trim().toLowerCase() !== original.email) changes.p_email = editing.email;
 		if (sections.join(",") !== (original.sections ?? []).join(",")) changes.p_sections = sections;
+		if (editing.role !== original.role) changes.p_role = editing.role;
 		if (Object.keys(changes).length === 0) {
 			setEditing(null);
 			return;
@@ -167,7 +175,7 @@ export default function StaffSettings() {
 					label="Add a staff member"
 					onToggle={() => {
 						setAdding((open) => !open);
-						setAdd({ first_name: "", last_name: "", email: "", sections: "" });
+						setAdd({ first_name: "", last_name: "", email: "", sections: "", role: "TA" });
 						setMessage(null);
 					}}
 				/>
@@ -205,6 +213,12 @@ export default function StaffSettings() {
 							placeholder="Sections, e.g. 1, 12"
 							aria-label="Sections"
 						/>
+						<Dropdown
+							label="Role"
+							options={ROLES.map((role) => ({ label: role }))}
+							value={ROLES.indexOf(add.role)}
+							onChange={(index) => setAdd({ ...add, role: ROLES[index] })}
+						/>
 					</div>
 					<span className="settings-actions">
 						<button className="btn btn-secondary btn-small" disabled={working}>
@@ -233,12 +247,13 @@ export default function StaffSettings() {
 				<p className="muted">No staff yet.</p>
 			) : (
 				<ul className="settings-list staff-grid">
-					{loaded.rows.map((row) => (
+					{[...loaded.rows].sort((a, b) => Number(b.role === "Professor") - Number(a.role === "Professor")).map((row) => ( // professors first, otherwise the order read_staff gave
 						<li
 							key={row.id}
 							className={
 								[
 									row.active ? "" : "inactive",
+									row.role === "Professor" ? "role-professor" : "role-ta",
 									editing?.id === row.id ? "editing" : "",
 									row.user_id !== null && row.user_id === myId ? "me" : "",
 								]
@@ -271,6 +286,12 @@ export default function StaffSettings() {
 											placeholder="Sections, e.g. 1, 12"
 											aria-label="Sections"
 										/>
+										<Dropdown
+											label="Role"
+											options={ROLES.map((role) => ({ label: role }))}
+											value={ROLES.indexOf(editing.role)}
+											onChange={(index) => setEditing({ ...editing, role: ROLES[index] })}
+										/>
 									</span>
 									<span key="edit-actions" className="settings-actions">
 										<button
@@ -293,6 +314,7 @@ export default function StaffSettings() {
 									<span key="view-info" className="staff-info">
 										<span className="staff-name">
 											<strong>{fullName(row)}</strong>
+											<span className={`badge role-${row.role === "Professor" ? "professor" : "ta"}`}>{row.role}</span>
 											{row.user_id !== null && row.user_id === myId && <span className="badge you">You</span>}
 											{!row.active && <span className="badge">Inactive</span>}
 										</span>
@@ -316,6 +338,7 @@ export default function StaffSettings() {
 													last_name: row.last_name,
 													email: row.email,
 													sections: (row.sections ?? []).join(", "),
+													role: row.role,
 												});
 											}}
 										>

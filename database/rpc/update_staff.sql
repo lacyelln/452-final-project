@@ -37,7 +37,8 @@ create function public.update_staff(
   p_last_name  text    default null,
   p_email      text    default null,
   p_sections   bigint[] default null,
-  p_active     boolean default null
+  p_active     boolean default null,
+  p_role       public.staff_role default null
 )
 returns public.staff
 language plpgsql
@@ -48,7 +49,7 @@ declare
 begin
   -- Count the fields that would really change something (blank text counts as not given).
   if num_nonnulls(nullif(trim(p_first_name), ''), nullif(trim(p_last_name), ''),
-                  nullif(lower(trim(p_email)), ''), p_sections, p_active) = 0 then
+                  nullif(lower(trim(p_email)), ''), p_sections, p_active, p_role) = 0 then
     raise exception 'Nothing to update: pass at least one field besides p_id';
   end if;
 
@@ -57,7 +58,8 @@ begin
     last_name  = coalesce(nullif(trim(p_last_name), ''), last_name),
     email      = coalesce(nullif(lower(trim(p_email)), ''), email),
     sections   = coalesce(p_sections, sections),
-    active     = coalesce(p_active, active)
+    active     = coalesce(p_active, active),
+    role       = coalesce(p_role, role)
   where id = p_id
   returning * into result;
 
@@ -70,7 +72,7 @@ end;
 $$;
 
 -- New functions are executable by everyone by default; narrow that to signed-in users.
-revoke execute on function public.update_staff(bigint, text, text, text, bigint[], boolean) from public, anon;
-grant execute on function public.update_staff(bigint, text, text, text, bigint[], boolean) to authenticated;
+revoke execute on function public.update_staff(bigint, text, text, text, bigint[], boolean, public.staff_role) from public, anon;
+grant execute on function public.update_staff(bigint, text, text, text, bigint[], boolean, public.staff_role) to authenticated;
 
 commit;

@@ -742,11 +742,12 @@ select:focus { outline: none; border-color: var(--byu-royal); box-shadow: 0 0 0 
 
 /* TA stats: "See more" button, animated drop-down, and entry/action rows in a fixed-height list that scrolls */
 .ta-toggle { flex: none; display: inline-flex; align-items: center; gap: 0.4rem; }
-.ta-chevron { display: inline-block; transition: transform 0.3s ease; }
+.ta-chevron { display: inline-block; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
 .ta-toggle[aria-expanded='true'] .ta-chevron { transform: rotate(180deg); }
-.reveal { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.3s ease, opacity 0.3s ease; }
-.reveal.open { grid-template-rows: 1fr; opacity: 1; }
-.reveal-inner { min-height: 0; overflow: hidden; }
+.reveal { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease, visibility 0s linear 0.6s; }
+.reveal.open { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition: grid-template-rows 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease 0.08s, visibility 0s; }
+.reveal-inner { min-height: 0; overflow: hidden; transform: translateY(-0.5rem); transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.reveal.open > .reveal-inner { transform: none; }
 .ta-history { margin-top: 0.75rem; }
 .ta-rows { display: grid; gap: 0.5rem; max-height: 18rem; margin: 0.5rem 0 0; padding: 0 0.25rem 0 0; overflow-y: auto; list-style: none; } /* rows scroll inside a fixed-height box */
 .ta-rows-entries { max-height: 32rem; } /* entries get more room than actions */
@@ -756,7 +757,7 @@ select:focus { outline: none; border-color: var(--byu-royal); box-shadow: 0 0 0 
 .ta-row-line > span { color: var(--muted); }
 .ta-row-line > span::before { content: '·'; margin-right: 0.6rem; }
 .ta-rows .entry-notes { margin: 0; }
-@media (prefers-reduced-motion: reduce) { .reveal, .ta-chevron { transition-duration: 0.01ms; } }
+@media (prefers-reduced-motion: reduce) { .reveal, .reveal-inner, .ta-chevron { transition-duration: 0.01ms; transition-delay: 0s; } }
 .ta-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 36rem); padding-bottom: 0; border-bottom: 0; }
 .pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem 1rem; margin-top: 1rem; color: var(--muted); font-size: 0.9rem; }
 .student-result-top.clickable { cursor: pointer; }
@@ -871,3 +872,36 @@ select:focus { outline: none; border-color: var(--byu-royal); box-shadow: 0 0 0 
 .assignment-picker .dropdown-list { max-height: 16rem; }
 .assignment-picker input { padding-right: 1rem; }
 .import-toggle { justify-content: flex-start; margin: 0 0 1rem; }
+
+/* Staff roles: a bar across the top of each staff card, behind the name: TAs blue, professors yellow */
+.settings-list.staff-grid li { overflow: hidden; }
+.settings-list.staff-grid li.role-ta .staff-name, .settings-list.staff-grid li.role-professor .staff-name { margin: -0.9rem -1rem 0.4rem; padding: 0.5rem 1rem; }
+.settings-list.staff-grid li.role-ta .staff-name { background: #1e3a8a; }
+.settings-list.staff-grid li.role-professor .staff-name { background: #fbbf24; }
+.settings-list.staff-grid li.role-ta .staff-name strong { color: #fff; }
+.settings-list.staff-grid li.role-professor .staff-name strong { color: #78350f; }
+.settings-list.staff-grid li.inactive.role-ta .staff-name strong { color: #dbeafe; }
+.settings-list.staff-grid li.inactive.role-professor .staff-name strong { color: #92400e; }
+.staff-name .badge.role-ta, .staff-name .badge.role-professor { background: rgba(255, 255, 255, 0.85); }
+.staff-name .badge.role-ta { color: #1e40af; }
+.staff-name .badge.role-professor { color: #92400e; }
+
+/* Grid view on the home page: students as cards, about 4-5 to a row; an opened card spans the full row */
+.result-list.student-grid { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); align-items: start; }
+.student-grid > li.search-result { align-content: start; }
+.student-grid > li.search-result.wide { grid-column: 1 / -1; }
+.student-grid .student-result-top { flex-direction: column; align-items: stretch; gap: 0.75rem; }
+.student-result-info .student-name-row { display: inline-flex; align-items: center; gap: 0.4rem; }
+.student-result-info .student-name-row::before { content: none; margin: 0; }
+.online-icon { flex-shrink: 0; color: #15803d; }
+.student-grid .student-result-info { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.4rem; }
+.student-grid .student-result-info > span::before { content: none; margin: 0; }
+.student-grid .student-name-row { flex-basis: 100%; font-size: 1.05rem; }
+.student-grid .student-netid { flex-basis: 100%; color: #666; font-size: 0.85rem; margin-top: -0.2rem; margin-bottom: 0.3rem; }
+.student-grid .student-result-info > span:not(.student-name-row):not(.student-netid) { background: #eef1f6; border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.85rem; }
+.student-grid > li.search-result { position: relative; }
+.student-grid .student-result-top { padding-bottom: 1.6rem; padding-right: 0; transition: padding 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.student-grid .ta-toggle { position: absolute; right: 0.75rem; top: calc(100% - 2rem); padding: 0.15rem 0.5rem; font-size: 0.75rem; transition: top 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.student-grid .ta-toggle[aria-expanded='true'] { top: 0.75rem; }
+.student-grid .student-result-top:has(.ta-toggle[aria-expanded='true']) { padding-bottom: 0; padding-right: 5.5rem; }
+.student-grid .student-result-actions { justify-content: flex-start; }
