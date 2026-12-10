@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { externalUrl, formatDate } from '../lib/format'
+import { usePreferences } from '../lib/preferencesContext'
 import type { ActionRecord, EditRow, EntryRecord } from '../lib/editHistory'
 import { readAll } from '../lib/readAll'
 import type { Semester } from '../lib/semester'
 import { supabase } from '../lib/supabase'
+import ActionSummaryCard from './ActionSummaryCard'
 import EditHistory from './EditHistory'
+import EntryCard from './EntryCard'
 import HoverTip from './HoverTip'
 
 interface StaffRow {
@@ -123,6 +126,8 @@ function StaffRowCard({
   showSemester: boolean
   staffNames: Map<number, string>
 }) {
+  const { viewMode } = usePreferences()
+  const grid = viewMode === 'grid'
   const [open, setOpen] = useState(false)
   const [rendered, setRendered] = useState(false) // the cards are built the first time it opens, then kept so it can animate shut
   const [showEdited, setShowEdited] = useState(false) // list what they edited instead of what they wrote
@@ -185,39 +190,63 @@ function StaffRowCard({
                 {shownEntries.length === 0 ? (
                   <p className="muted">No entries to display</p>
                 ) : (
-                  <ul className="ta-rows ta-rows-entries">
-                    {shownEntries.map(({ entry, edit }) => {
-                      const student = students.get(entry.student_id)
-                      const semester = semesterOf(entry.student_id)
-                      const url = externalUrl(entry.submission_link)
-                      return (
-                        <li key={entry.id}>
-                          <div className="ta-row-line">
-                            <strong>{entry.assignment}</strong>
-                            <span>{formatDate(entry.date)}</span>
-                            {semester && <span>{semester}</span>}
-                            {student && (
-                              <span>
-                                Student: <HoverTip label={student.full_name} tip={`netId: ${student.net_id}`} />
-                              </span>
-                            )}
-                            {url && (
-                              <span>
-                                <a href={url} target="_blank" rel="noopener noreferrer">View submission</a>
-                              </span>
-                            )}
-                            {edit && <span>{editNote(edit)}</span>}
-                            {entry.updated_at && (
-                              <button type="button" className="history-link" onClick={() => setHistoryOf({ kind: 'entry', record: entry })}>View history</button>
-                            )}
-                          </div>
-                          <p className={entry.notes?.trim() ? 'entry-notes' : 'entry-notes none'}>
-                            {entry.notes?.trim() || 'No notes'}
-                          </p>
-                        </li>
-                      )
-                    })}
-                  </ul>
+                  grid ? (
+                    <ul className="history-list card-grid">
+                      {shownEntries.map(({ entry, edit }) => {
+                        const student = students.get(entry.student_id)
+                        return (
+                          <EntryCard
+                            key={entry.id}
+                            assignment={entry.assignment}
+                            date={entry.date}
+                            semester={semesterOf(entry.student_id)}
+                            submissionLink={entry.submission_link}
+                            notes={entry.notes?.trim() || 'No notes'}
+                            student={student}
+                            author={staffNames.get(entry.entered_by) ?? 'Unknown staff'}
+                            updatedBy={entry.updated_by === null ? null : (staffNames.get(entry.updated_by) ?? 'Unknown staff')}
+                            updatedAt={entry.updated_at}
+                            onViewHistory={entry.updated_at ? () => setHistoryOf({ kind: 'entry', record: entry }) : undefined}
+                            footer={edit ? <span>{editNote(edit)}</span> : undefined}
+                          />
+                        )
+                      })}
+                    </ul>
+                  ) : (
+                    <ul className="ta-rows ta-rows-entries">
+                      {shownEntries.map(({ entry, edit }) => {
+                        const student = students.get(entry.student_id)
+                        const semester = semesterOf(entry.student_id)
+                        const url = externalUrl(entry.submission_link)
+                        return (
+                          <li key={entry.id}>
+                            <div className="ta-row-line">
+                              <strong>{entry.assignment}</strong>
+                              <span>{formatDate(entry.date)}</span>
+                              {semester && <span>{semester}</span>}
+                              {student && (
+                                <span>
+                                  Student: <HoverTip label={student.full_name} tip={`netId: ${student.net_id}`} />
+                                </span>
+                              )}
+                              {url && (
+                                <span>
+                                  <a href={url} target="_blank" rel="noopener noreferrer">View submission</a>
+                                </span>
+                              )}
+                              {edit && <span>{editNote(edit)}</span>}
+                              {entry.updated_at && (
+                                <button type="button" className="history-link" onClick={() => setHistoryOf({ kind: 'entry', record: entry })}>View history</button>
+                              )}
+                            </div>
+                            <p className={entry.notes?.trim() ? 'entry-notes' : 'entry-notes none'}>
+                              {entry.notes?.trim() || 'No notes'}
+                            </p>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )
                 )}
               </section>
               <section>
@@ -225,25 +254,44 @@ function StaffRowCard({
                 {shownActions.length === 0 ? (
                   <p className="muted">No actions to display</p>
                 ) : (
-                  <ul className="ta-rows">
-                    {shownActions.map(({ action, edit }) => {
-                      const semester = semesterOf(action.student_id)
-                      return (
-                        <li key={action.id}>
-                          <div className="ta-row-line">
-                            <span>{formatDate(action.date)}</span>
-                            {semester && <span>{semester}</span>}
-                            <span>Student: {students.get(action.student_id)?.full_name ?? 'Unknown student'}</span>
-                            {edit && <span>{editNote(edit)}</span>}
-                            {action.updated_at && (
-                              <button type="button" className="history-link" onClick={() => setHistoryOf({ kind: 'action', record: action })}>View history</button>
-                            )}
-                          </div>
-                          <p className="entry-notes">{action.description}</p>
-                        </li>
-                      )
-                    })}
-                  </ul>
+                  grid ? (
+                    <ul className="history-list card-grid">
+                      {shownActions.map(({ action, edit }) => (
+                        <ActionSummaryCard
+                          key={action.id}
+                          date={action.date}
+                          semester={semesterOf(action.student_id)}
+                          student={students.get(action.student_id)?.full_name ?? 'Unknown student'}
+                          description={action.description}
+                          author={staffNames.get(action.entered_by) ?? 'Unknown staff'}
+                          updatedBy={action.updated_by === null ? null : (staffNames.get(action.updated_by) ?? 'Unknown staff')}
+                          updatedAt={action.updated_at}
+                          onViewHistory={action.updated_at ? () => setHistoryOf({ kind: 'action', record: action }) : undefined}
+                          footer={edit ? <span>{editNote(edit)}</span> : undefined}
+                        />
+                      ))}
+                    </ul>
+                  ) : (
+                    <ul className="ta-rows">
+                      {shownActions.map(({ action, edit }) => {
+                        const semester = semesterOf(action.student_id)
+                        return (
+                          <li key={action.id}>
+                            <div className="ta-row-line">
+                              <span>{formatDate(action.date)}</span>
+                              {semester && <span>{semester}</span>}
+                              <span>Student: {students.get(action.student_id)?.full_name ?? 'Unknown student'}</span>
+                              {edit && <span>{editNote(edit)}</span>}
+                              {action.updated_at && (
+                                <button type="button" className="history-link" onClick={() => setHistoryOf({ kind: 'action', record: action })}>View history</button>
+                              )}
+                            </div>
+                            <p className="entry-notes">{action.description}</p>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )
                 )}
               </section>
             </div>

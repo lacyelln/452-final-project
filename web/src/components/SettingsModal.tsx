@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import ImportSettings from './ImportSettings'
+import PreferencesSettings from './PreferencesSettings'
 import SemesterSettings from './SemesterSettings'
 import type { Semester } from '../lib/semester'
 import StaffSettings from './StaffSettings'
 import StudentSettings from './StudentSettings'
 
-type SettingsTab = 'semesters' | 'staff' | 'students' | 'import'
+type SettingsTab = 'semesters' | 'staff' | 'students' | 'preferences' | 'import'
 
 // The settings popup: manage semesters and staff, and (not built yet) import from Canvas.
 // Closes with the × button, the Escape key, or a click on the dark area outside it.
@@ -61,6 +62,7 @@ export default function SettingsModal({
           <button className={tab === 'semesters' ? 'tab active' : 'tab'} onClick={() => setTab('semesters')}>Semesters</button>
           <button className={tab === 'staff' ? 'tab active' : 'tab'} onClick={() => setTab('staff')}>Staff</button>
           <button className={tab === 'students' ? 'tab active' : 'tab'} onClick={() => setTab('students')}>Students</button>
+          <button className={tab === 'preferences' ? 'tab active' : 'tab'} onClick={() => setTab('preferences')}>Preferences</button>
           <button className={tab === 'import' ? 'tab active' : 'tab'} onClick={() => setTab('import')}>Import</button>
         </nav>
 
@@ -68,6 +70,7 @@ export default function SettingsModal({
           {tab === 'semesters' && <SemesterSettings onChanged={onSemestersChanged} />}
           {tab === 'staff' && <StaffSettings />}
           {tab === 'students' && <StudentSettings semesters={semesters} semesterId={semesterId} onChanged={onStudentsImported} />}
+          {tab === 'preferences' && <PreferencesSettings />}
           {tab === 'import' && <ImportSettings onImported={onStudentsImported} />}
         </div>
       </div>

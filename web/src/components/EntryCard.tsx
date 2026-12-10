@@ -1,4 +1,5 @@
-import { externalUrl, formatDate } from '../lib/format'
+import { externalUrl, formatDate, localDay } from '../lib/format'
+import type { ReactNode } from 'react'
 import AuthorLine from './AuthorLine'
 import HoverTip from './HoverTip'
 
@@ -13,12 +14,14 @@ interface Props {
   updatedBy?: string | null // who edited it last (shown instead of the author once it has been edited)
   updatedAt?: string | null
   onViewHistory?: () => void // shows a View history button when given
+  footer?: ReactNode // buttons along the bottom of the card (grid view)
   className?: string
 }
 
 // One AI-use entry as a fixed-size card. Rendered inside a <ul className="history-list">.
-export default function EntryCard({ assignment, date, semester, submissionLink, notes, student, author, updatedBy = null, updatedAt = null, onViewHistory, className }: Props) {
+export default function EntryCard({ assignment, date, semester, submissionLink, notes, student, author, updatedBy = null, updatedAt = null, onViewHistory, footer, className }: Props) {
   const url = externalUrl(submissionLink)
+  const shownDate = updatedAt ? localDay(updatedAt) : date // once edited, the card shows the day it was last updated
 
   return (
     <li className={className}>
@@ -41,7 +44,7 @@ export default function EntryCard({ assignment, date, semester, submissionLink, 
           </a>
         )}
       </div>
-      <span>{semester ? `${formatDate(date)} · ${semester}` : formatDate(date)}</span>
+      <span>{semester ? `${formatDate(shownDate)} · ${semester}` : formatDate(shownDate)}</span>
       {student && (
         <span>
           Student: <HoverTip label={student.full_name} tip={`netId: ${student.net_id}`} />
@@ -50,6 +53,7 @@ export default function EntryCard({ assignment, date, semester, submissionLink, 
       <AuthorLine writtenBy={author} updatedBy={updatedBy} updatedAt={updatedAt} />
       {onViewHistory && <button type="button" className="history-link" onClick={onViewHistory}>View history</button>}
       {notes && <p>{notes}</p>}
+      {footer && <div className="card-footer">{footer}</div>}
     </li>
   )
 }

@@ -26,7 +26,7 @@ export default function EntryDetails({
 				<div><dt>Submission link</dt><dd>{url ? <a href={url} target="_blank" rel="noopener noreferrer">{entry.submission_link}<span className="visually-hidden"> (opens in a new tab)</span></a> : <>{entry.submission_link} (not a valid web link)</>}</dd></div>
 				<div><dt>Notes</dt><dd className="entry-details-notes">{entry.notes || "No notes provided."}</dd></div>
 				<div><dt>Date</dt><dd>{formatDate(entry.date)}</dd></div>
-				<div><dt>{updatedBy === null ? "Submitted by" : "Last updated by"}</dt><dd>{updatedBy === null ? author : `${updatedBy} on ${formatDate((entry.updated_at ?? "").slice(0, 10))}`}</dd></div>
+				<div><dt>{updatedBy === null ? "Submitted by" : "Last updated by"}</dt><dd>{updatedBy === null ? author : updatedBy}</dd></div>
 			</dl>
 			<div className="entry-details-buttons">
 				{updatedBy !== null && <button type="button" className="btn btn-secondary btn-small" onClick={onViewHistory}>View history</button>}

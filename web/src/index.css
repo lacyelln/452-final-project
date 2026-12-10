@@ -770,12 +770,10 @@ select:focus { outline: none; border-color: var(--byu-royal); box-shadow: 0 0 0 
 .view-toggle button.active { background: var(--byu-royal); color: #fff; }
 .view-toggle button:focus-visible { outline: 2px solid var(--byu-royal); outline-offset: 2px; }
 .timeline { display: flex; gap: 0.75rem; margin: 0; padding: 0 0 0.75rem; overflow-x: auto; list-style: none; }
-.timeline li { display: grid; flex: none; align-content: start; gap: 0.35rem; box-sizing: border-box; width: 12rem; height: 12rem; padding: 1rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; background: #fff; font-size: 0.9rem; } /* square; long text scrolls inside */
+.timeline li { display: flex; flex: none; flex-direction: column; gap: 0.35rem; box-sizing: border-box; width: 14rem; height: 15rem; padding: 1rem; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; background: #fff; font-size: 0.9rem; } /* the same tile as the grid view; long text scrolls inside */
 .timeline li strong { color: var(--byu-navy); font-size: 1rem; }
 .timeline li span { color: var(--muted); }
-.timeline li p { margin: 0; overflow-wrap: anywhere; }
-.timeline-entry { border-top: 4px solid var(--byu-royal); }
-.timeline-action { border-top: 4px solid var(--muted); }
+.timeline li p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .stats-filters { display: grid; gap: 0.9rem; padding: 1rem; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc; }
 .filter-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; }
@@ -836,3 +834,34 @@ select:focus { outline: none; border-color: var(--byu-royal); box-shadow: 0 0 0 
 .entry-details-buttons { display: flex; justify-content: flex-end; gap: 0.5rem; }
 .ta-edited-toggle { display: flex; align-items: center; gap: 0.5rem; width: fit-content; font-weight: 600; color: var(--byu-navy); cursor: pointer; }
 .ta-edited-toggle input { flex: none; width: 1rem; height: 1rem; margin: 0; padding: 0; accent-color: var(--byu-royal); }
+
+/* Grid view: entry/action cards about 4-5 to a row, buttons along the bottom */
+.history-list.card-grid { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+.history-list.card-grid > li { display: flex; flex-direction: column; height: 15rem; }
+.card-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: auto; padding-top: 0.35rem; }
+.card-footer .btn { padding: 0.25rem 0.6rem; font-size: 0.8rem; }
+.card-footer span { font-size: 0.8rem; }
+.history-list.card-grid > li p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Settings > Preferences */
+.pref-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; margin-top: 1rem; }
+.pref-option { position: relative; display: grid; align-content: start; gap: 0.4rem; padding: 1rem; border: 2px solid var(--border); border-radius: 8px; background: #fff; cursor: pointer; }
+.pref-option.selected { border-color: var(--byu-royal); box-shadow: 0 0 0 3px rgba(0, 98, 184, 0.15); }
+.pref-option input { position: absolute; opacity: 0; pointer-events: none; }
+.pref-option:has(input:focus-visible) { outline: 2px solid var(--byu-royal); outline-offset: 2px; }
+.pref-option-title { color: var(--byu-navy); font-weight: 700; }
+.pref-option-description { color: var(--muted); font-size: 0.85rem; }
+.pref-example { margin-top: 0.4rem; padding: 0.6rem; border-radius: 6px; background: #f1f3f5; pointer-events: none; }
+.pref-example-rows { display: grid; gap: 0.35rem; }
+.pref-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border); border-radius: 4px; background: #fff; font-size: 0.75rem; }
+.pref-row strong { color: var(--byu-navy); }
+.pref-row span:first-of-type { flex: 1; color: var(--byu-royal); text-decoration: underline; }
+.pref-pill { padding: 0.1rem 0.5rem; border: 1px solid var(--border); border-radius: 999px; color: var(--byu-navy); }
+.pref-example-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.35rem; }
+.pref-card { display: grid; gap: 0.3rem; align-content: start; min-height: 3.6rem; padding: 0.35rem; border: 1px solid var(--border); border-radius: 4px; background: #fff; font-size: 0.6rem; }
+.pref-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.15rem; }
+.pref-card-top strong { color: var(--byu-navy); overflow-wrap: anywhere; }
+.pref-link { display: inline-flex; color: var(--byu-royal); }
+.pref-link svg { width: 0.7rem; height: 0.7rem; }
+.pref-line { height: 0.25rem; border-radius: 2px; background: var(--border); }
+.pref-line.short { width: 60%; }

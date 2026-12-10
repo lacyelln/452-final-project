@@ -61,3 +61,11 @@ export function formatTimestamp(timestamp: string): string {
   const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
   return `${formatDate(day)}, ${time}`
 }
+
+// "2026-12-09T22:15:00+00:00" -> "2026-12-09" for the browser's own time zone (the date a timestamp falls on for the viewer).
+export function localDay(timestamp: string): string {
+  const date = new Date(timestamp)
+  if (Number.isNaN(date.getTime())) return timestamp.slice(0, 10)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}

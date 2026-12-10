@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useState, type FormEvent } from "react";
 import type { Semester } from "../lib/semester";
 import type { ActionType } from "../lib/action";
 import { readAll } from "../lib/readAll";
@@ -7,13 +7,15 @@ import { externalUrl, formatDate } from "../lib/format";
 import ActionCard from "./ActionCard";
 import DraftPage from "./DraftPage";
 import EditStudent, { type StudentResult } from "./EditStudent";
+import ActionSummaryCard from "./ActionSummaryCard";
 import AuthorLine from "./AuthorLine";
 import EditHistory from "./EditHistory";
 import EntryDetails from "./EntryDetails";
 import EntryCard from "./EntryCard";
 import HoverTip from "./HoverTip";
 import PopupDialog from "./PopupDialog";
-import { loadStudentHistory, type History } from "../lib/studentHistory";
+import { usePreferences } from "../lib/preferencesContext";
+import { loadStudentHistory, type History, type HistoryEntry } from "../lib/studentHistory";
 
 const RESULT_LIMIT = 50; // students per page, and the most the as-you-type dropdown lists
 
@@ -101,6 +103,7 @@ function StudentSearchResult({
 }) {
 	const [open, setOpen] = useState(selected); // the details drop down (a student picked from the suggestions starts open)
 	const [everOpened, setEverOpened] = useState(selected); // the details load and build on first open, then stay so they can animate shut
+	const { viewMode } = usePreferences();
 	const [view, setView] = useState<"split" | "timeline">("split"); // entries and actions side by side in lists, or mixed on one timeline
 	const [history, setHistory] = useState<History | null>(null);
 	const [historyError, setHistoryError] = useState<string | null>(null);
@@ -172,6 +175,32 @@ function StudentSearchResult({
 			setUnresolving(false);
 		}
 	}
+
+	// The buttons for one entry (View entry, View history, Act or Unresolve): on the right of its row,
+	// or along the bottom of its card.
+	const entryButtons = (entry: HistoryEntry) => (
+		<>
+			<button type="button" className="btn btn-secondary btn-small" aria-label={`View AI entry for ${entry.assignment}`} aria-haspopup="dialog" aria-expanded={activeDialog?.id === entry.id && activeDialog.type === "entry"} aria-controls={activeDialog?.id === entry.id && activeDialog.type === "entry" ? `entry-details-${entry.id}` : undefined} onClick={() => setActiveDialog({ id: entry.id, type: "entry" })}>View entry</button>
+			{entry.updated_at && <button type="button" className="btn btn-secondary btn-small" aria-label={`View edit history for ${entry.assignment}`} onClick={() => setHistoryOf({ kind: "entry", id: entry.id })}>View history</button>}
+			{entry.resolved ? (
+				<button type="button" className="btn btn-secondary btn-small" aria-label={`Unresolve ${entry.assignment}`} aria-haspopup="dialog" onClick={() => {
+					setUnresolveNote("");
+					setUnresolveError(null);
+					setUnresolveEntry({ id: entry.id, assignment: entry.assignment });
+				}}>Unresolve</button>
+			) : (
+				<button type="button" className="btn btn-secondary btn-small" aria-label={`Act on ${entry.assignment}`} aria-haspopup="dialog" aria-expanded={activeDialog?.id === entry.id && activeDialog.type === "action"} aria-controls={activeDialog?.id === entry.id && activeDialog.type === "action" ? `action-card-${entry.id}` : undefined} onClick={() => setActiveDialog({ id: entry.id, type: "action" })}>Act</button>
+			)}
+		</>
+	);
+
+	// The popups an entry's buttons open.
+	const entryDialogs = (entry: HistoryEntry, entrySemester: string) => history && (
+		<>
+			{activeDialog?.id === entry.id && activeDialog.type === "action" && <ActionCard id={entry.id} assignment={entry.assignment} resolved={entry.resolved} onResolve={(value) => setEntryResolved(entry.id, value)} onSave={saveAction} onClose={() => setActiveDialog(null)} />}
+			{activeDialog?.id === entry.id && activeDialog.type === "entry" && <EntryDetails entry={entry} studentName={student.full_name} netId={student.net_id} semesterName={entrySemester} author={history.staffNames.get(entry.entered_by) ?? "Unknown staff"} updatedBy={entry.updated_by === null ? null : (history.staffNames.get(entry.updated_by) ?? "Unknown staff")} onViewHistory={() => { setActiveDialog(null); setHistoryOf({ kind: "entry", id: entry.id }); }} onClose={() => setActiveDialog(null)} />}
+		</>
+	);
 
 	return (
 		<li className="search-result">
@@ -256,31 +285,31 @@ function StudentSearchResult({
 								.sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)
 								.map((item) =>
 									item.kind === "entry" ? (
-										<EntryCard
-											key={`entry-${item.id}`}
-											className="timeline-entry"
-											assignment={item.entry.assignment}
-											date={item.entry.date}
-											semester={showSemester ? history.semesterByStudent.get(item.entry.student_id) : undefined}
-											submissionLink={item.entry.submission_link}
-											notes={item.entry.notes}
-											author={history.staffNames.get(item.entry.entered_by) ?? "Unknown staff"}
-											updatedBy={item.entry.updated_by === null ? null : (history.staffNames.get(item.entry.updated_by) ?? "Unknown staff")}
-											updatedAt={item.entry.updated_at}
-											onViewHistory={item.entry.updated_at ? () => setHistoryOf({ kind: "entry", id: item.entry.id }) : undefined}
-										/>
+										<Fragment key={`entry-${item.id}`}>
+											<EntryCard
+												assignment={item.entry.assignment}
+												date={item.entry.date}
+												semester={showSemester ? history.semesterByStudent.get(item.entry.student_id) : undefined}
+												submissionLink={item.entry.submission_link}
+												notes={item.entry.notes}
+												author={history.staffNames.get(item.entry.entered_by) ?? "Unknown staff"}
+												updatedBy={item.entry.updated_by === null ? null : (history.staffNames.get(item.entry.updated_by) ?? "Unknown staff")}
+												updatedAt={item.entry.updated_at}
+												footer={entryButtons(item.entry)}
+											/>
+											{entryDialogs(item.entry, history.semesterByStudent.get(item.entry.student_id) ?? "Unknown semester")}
+										</Fragment>
 									) : (
-										<li key={`action-${item.id}`} className="timeline-action">
-											<strong>Action</strong>
-											<span>{formatDate(item.date)}</span>
-											<p>{item.action.description}</p>
-											{item.action.updated_at && (
-												<>
-													<AuthorLine writtenBy={history.staffNames.get(item.action.entered_by) ?? "Unknown staff"} updatedBy={history.staffNames.get(item.action.updated_by ?? -1) ?? "Unknown staff"} updatedAt={item.action.updated_at} />
-													<button type="button" className="history-link" onClick={() => setHistoryOf({ kind: "action", id: item.action.id })}>View history</button>
-												</>
-											)}
-										</li>
+										<ActionSummaryCard
+											key={`action-${item.id}`}
+											date={item.action.date}
+											semester={showSemester ? history.semesterByStudent.get(item.action.student_id) : undefined}
+											description={item.action.description}
+											author={history.staffNames.get(item.action.entered_by) ?? "Unknown staff"}
+											updatedBy={item.action.updated_by === null ? null : (history.staffNames.get(item.action.updated_by) ?? "Unknown staff")}
+											updatedAt={item.action.updated_at}
+											onViewHistory={item.action.updated_at ? () => setHistoryOf({ kind: "action", id: item.action.id }) : undefined}
+										/>
 									),
 								)}
 						</ul>
@@ -293,10 +322,28 @@ function StudentSearchResult({
 					{history.entries.length === 0 ? (
 						<p className="muted">No AI entries to display.</p>
 					) : (
-						<ul className="homework-list">
+						<ul className={viewMode === "grid" ? "history-list card-grid" : "homework-list"}>
 							{history.entries.map((entry) => {
 								const url = externalUrl(entry.submission_link);
 								const entrySemester = history.semesterByStudent.get(entry.student_id) ?? "Unknown semester";
+								if (viewMode === "grid") {
+									return (
+										<Fragment key={entry.id}>
+											<EntryCard
+												assignment={entry.assignment}
+												date={entry.date}
+												semester={showSemester ? entrySemester : undefined}
+												submissionLink={entry.submission_link}
+												notes={entry.notes}
+												author={history.staffNames.get(entry.entered_by) ?? "Unknown staff"}
+												updatedBy={entry.updated_by === null ? null : (history.staffNames.get(entry.updated_by) ?? "Unknown staff")}
+												updatedAt={entry.updated_at}
+												footer={entryButtons(entry)}
+											/>
+											{entryDialogs(entry, entrySemester)}
+										</Fragment>
+									);
+								}
 								return (
 									<li key={entry.id}>
 										<div className="homework-row">
@@ -313,21 +360,10 @@ function StudentSearchResult({
 												)}
 											</div>
 											<div className="homework-buttons">
-												<button type="button" className="btn btn-secondary btn-small" aria-label={`View AI entry for ${entry.assignment}`} aria-haspopup="dialog" aria-expanded={activeDialog?.id === entry.id && activeDialog.type === "entry"} aria-controls={activeDialog?.id === entry.id && activeDialog.type === "entry" ? `entry-details-${entry.id}` : undefined} onClick={() => setActiveDialog({ id: entry.id, type: "entry" })}>View entry</button>
-												{entry.updated_at && <button type="button" className="btn btn-secondary btn-small" aria-label={`View edit history for ${entry.assignment}`} onClick={() => setHistoryOf({ kind: "entry", id: entry.id })}>View history</button>}
-												{entry.resolved ? (
-													<button type="button" className="btn btn-secondary btn-small" aria-label={`Unresolve ${entry.assignment}`} aria-haspopup="dialog" onClick={() => {
-														setUnresolveNote("");
-														setUnresolveError(null);
-														setUnresolveEntry({ id: entry.id, assignment: entry.assignment });
-													}}>Unresolve</button>
-												) : (
-													<button type="button" className="btn btn-secondary btn-small" aria-label={`Act on ${entry.assignment}`} aria-haspopup="dialog" aria-expanded={activeDialog?.id === entry.id && activeDialog.type === "action"} aria-controls={activeDialog?.id === entry.id && activeDialog.type === "action" ? `action-card-${entry.id}` : undefined} onClick={() => setActiveDialog({ id: entry.id, type: "action" })}>Act</button>
-												)}
+												{entryButtons(entry)}
 											</div>
 										</div>
-										{activeDialog?.id === entry.id && activeDialog.type === "action" && <ActionCard id={entry.id} assignment={entry.assignment} resolved={entry.resolved} onResolve={(value) => setEntryResolved(entry.id, value)} onSave={saveAction} onClose={() => setActiveDialog(null)} />}
-										{activeDialog?.id === entry.id && activeDialog.type === "entry" && <EntryDetails entry={entry} studentName={student.full_name} netId={student.net_id} semesterName={entrySemester} author={history.staffNames.get(entry.entered_by) ?? "Unknown staff"} updatedBy={entry.updated_by === null ? null : (history.staffNames.get(entry.updated_by) ?? "Unknown staff")} onViewHistory={() => { setActiveDialog(null); setHistoryOf({ kind: "entry", id: entry.id }); }} onClose={() => setActiveDialog(null)} />}
+										{entryDialogs(entry, entrySemester)}
 									</li>
 								);
 							})}
@@ -341,8 +377,19 @@ function StudentSearchResult({
 					{history.actions.length === 0 ? (
 						<p className="muted">No actions to display.</p>
 					) : (
-						<ul className="homework-list">
-							{history.actions.map((action) => (
+						<ul className={viewMode === "grid" ? "history-list card-grid" : "homework-list"}>
+							{history.actions.map((action) => viewMode === "grid" ? (
+								<ActionSummaryCard
+									key={action.id}
+									date={action.date}
+									semester={showSemester ? history.semesterByStudent.get(action.student_id) : undefined}
+									description={action.description}
+									author={history.staffNames.get(action.entered_by) ?? "Unknown staff"}
+									updatedBy={action.updated_by === null ? null : (history.staffNames.get(action.updated_by) ?? "Unknown staff")}
+									updatedAt={action.updated_at}
+									onViewHistory={action.updated_at ? () => setHistoryOf({ kind: "action", id: action.id }) : undefined}
+								/>
+							) : (
 								<li key={action.id}>
 									<div className="homework-info">
 										<strong>{formatDate(action.date)}</strong>
