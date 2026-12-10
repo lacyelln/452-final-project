@@ -1,7 +1,7 @@
 # Database
 
 Postgres schema for the Supabase project.
-![ERD](../cs452_final_project_erd.webp)
+![ERD](../docs/erd.webp)
 
 ## Files and run order
 

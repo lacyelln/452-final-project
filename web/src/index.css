@@ -156,10 +156,6 @@ body {
 .draft-fields input, .draft-fields textarea { text-align: left; }
 .draft-fields textarea { font: inherit; width: 100%; padding: 0.75rem 1rem; border: 2px solid var(--border); border-radius: 12px; color: var(--text); resize: vertical; }
 .draft-fields textarea:focus { outline: none; border-color: var(--byu-royal); box-shadow: 0 0 0 4px rgba(0, 98, 184, 0.15); }
-.draft-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
-.draft-stats section { min-height: 8rem; padding: 1.25rem; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc; }
-.draft-stats h3 { margin: 0; color: var(--byu-navy); font-size: 1rem; }
-.draft-stats p { margin: 0.5rem 0 0; }
 .home-search {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;

@@ -8,13 +8,11 @@ npm install
 npm run dev            # http://localhost:5173
 ```
 
-The signed-in navigation has Home, Stats, and TA Stats pages. On Stats, choose an
-assignment with AI entries to view those entries in the selected semester (or all
-semesters). Before choosing an assignment, a bar chart shows distinct students
-per assignment from least to most, with the highest-usage assignment above it.
-Assignments without entries are not included. All semesters shows separate charts.
-TA Stats is a draft preview. Clicking a navigation
-item resets that page, including unsaved form content, while keeping the selected semester.
+The signed-in navigation has Home, Assignment Stats, and TA Stats pages. Assignment Stats
+shows AI usage per assignment (filterable by date range, lecture and lab sections, and
+online/in person) and lets you pick an assignment to see its entries. TA Stats lists every
+staff member with their entry and action counts. Clicking a navigation item resets that
+page, including unsaved form content, while keeping the selected semester.
 
 On Home, search students by name or Net ID within the selected semester, or leave
 the search empty to list students. After a search, use **Choose student** to display
@@ -23,12 +21,10 @@ use **View entry** to see the submitted details.
 The selected student's AI Entries and AI Actions counts follow the selected semester,
 or include all semesters when that option is selected.
 Use **Add AI Entry** or **Add AI Action** to save a record for the selected student.
-Each homework's **Act** button opens a draft action popup. Its notes and Resolve
-checkbox are not saved, and **Save and close** is disabled until saving is added.
 These forms require the `create_entry` and `create_action` SQL functions; the
 database records the signed-in staff member automatically.
 
-In the Testing tab, create, update, and delete AI entries by searching for a student
+In the Testing tab (hidden unless enabled in Authenticated.tsx), create, update, and delete AI entries by searching for a student
 by name and selecting the student. For updates and deletes, also select the entry.
 Student options include the Net ID and semester to distinguish similar names.
 These operations require the matching `create_entry`, `update_entry`, and

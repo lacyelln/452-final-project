@@ -3,17 +3,17 @@ This site is meant to be used by CS 110 TAs to keep track of AI use in students.
 
 
 ## ERD
-![ERD](cs452_final_project_erd.webp)
+![ERD](docs/erd.webp)
 
 
 ## Technologies Architecture
-![Architecture Diagram](cs452_final_project_architecture.png)
+![Architecture Diagram](docs/architecture-diagram.png)
 - Are we worried about concurrency/is it realistic for two TAs to be editing a student at once? When does data refresh for other TAs?
 
 ## Drawn Out Pictures of UI 
-![Home&Stats Page](IMG_8765.jpg)
+![Home&Stats Page](docs/whiteboard-home-and-stats-wireframes.jpg)
 Home and Stats Page UI rough draft drawing
-![Action Card](IMG_8766.jpg)
+![Action Card](docs/whiteboard-action-card-and-ta-stats.jpg)
 Action card UI rough draft drawing
 
 
@@ -69,26 +69,14 @@ Action card UI rough draft drawing
       - [x] Add ability to filter stats (for specific sections/staff/assignments, etc)
     - [ ] (OPTIONAL) Add canvas integration to automatically send emails when you flag someone
       - [ ] Integrate this with the extension as well
-    - [] (OPTIONAL) Either change view or add optional "timeline" view to see entries/actions for a student together on a timeline
+    - [x] (OPTIONAL) Either change view or add optional "timeline" view to see entries/actions for a student together on a timeline
     - [ ] (OPTIONAL) Add 'role' column to `staff` table to specify and sort between TAs and Professor staff members
       - [ ] Stricter allowances on who can add/delete/edit other staff?
-    - [ ] Do everything at once
-    - [ ] Add TA stats
+    - [x] Do everything at once
+    - [x] Add TA stats
     - [ ] Add a check so two TA's can't add an entry for one student on the same student (incase there is a miscommunication) -> each student gets one entry per assignment
     - [ ] A staff/admin page to manage TA's and view TA stats (maybe they can determine whether TA stats are available for everyone else or not)
-    - [ ] Seed data and test
-    - [ ] PRESENT ON DEC 2
+    - [x] Seed data and test
+    - [x] PRESENT ON DEC 2
     
 
-## Info for presentation day
-- What you learned
-- What technologies were used
-- Demo if possible
-
-
-## Authentication Route
-### Signing Up
-When you get the extension/website (depending on how we end up doing it) you must sign in through OAuth (using your BYU email). An existing staff member adds you to the `staff` table with your email. When you attempt to sign in, it checks if the email you provided matches a row in `staff` and also checks that `staff.active` is true. This is so that old TAs (who still exist in `staff`) cannot rejoin after being removed. If that check returns true, it grants you a JWT that is saved in your browser and marks you as "authenticated", adds an entry for you in the supabase `auth.users` table, and updates `staff.user_id` to match `auth.users.id`. If your email is not approved, you are rejected and a row is NOT added to `auth.users`. 
-
-### CRUD Operations
-Every table has RLS activated, which denies any CRUD operations by default. RLS policies are what opens this up to conditionally grant access. Every time an API call is made to read or write the database, an RLS policy compares a UUID within your JWT against the ids in `auth.users`. 
