@@ -1,7 +1,7 @@
 # Database
 
 Postgres schema for the Supabase project.
-![ERD](../docs/erd.webp)
+![ERD](../docs/erd.png)
 
 ## Files and run order
 

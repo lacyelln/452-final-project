@@ -14,7 +14,7 @@ Google drive link: https://drive.google.com/drive/folders/13fAWyq640K2RLgCPGWSDc
 
 **ERD**
 
-![ERD](docs/erd.webp)
+![ERD](docs/erd.png)
 
 **Technologies architecture**
 

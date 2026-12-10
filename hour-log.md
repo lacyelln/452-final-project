@@ -31,9 +31,10 @@
 | 12/9 | Jack | Read up on Supabase database failover and the new Multigres | .5 |
 | 12/9 | Lacy | Added a rule for one AI entry per student per assignment (edited ai entry card for this) and updated the navigation of stats page so it's easier to view stats | 2 |
 | 12/10 | Jack | Edit history for entries/actions (history tables, Last updated by, View history), row/grid view preferences, assignment table with Canvas assignment import and filterable entry dropdown | 1 |
+| 12/10 | Jack | Researched BYU FERPA policies and national laws on storing FERPA data with cloud computing providers | 1 |
 
 **Totals**
 
-- Jack: 28 hours
+- Jack: 29 hours
 - Lacy: 30+ hours
-- **Everyone: 58.5 hours**
+- **Everyone: 59.5 hours**

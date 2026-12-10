@@ -3,7 +3,7 @@ This site is meant to be used by CS 110 TAs to keep track of AI use in students.
 
 
 ## ERD
-![ERD](docs/erd.webp)
+![ERD](docs/erd.png)
 
 
 ## Technologies Architecture
