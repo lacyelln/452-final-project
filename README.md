@@ -78,5 +78,8 @@ Action card UI rough draft drawing
     - [ ] A staff/admin page to manage TA's and view TA stats (maybe they can determine whether TA stats are available for everyone else or not)
     - [x] Seed data and test
     - [x] PRESENT ON DEC 2
-    
+- Week of Dec 7-10:
+    - [ ] Research FERPA (and BYU specific rules) more
+    - [ ] Research Supabase uptime and how they handle database failure (backups?)
+    - [ ] (OPTIONAL) Implement audit log/ edit history if staff A creates an entry/action and staff B edits it. 
 

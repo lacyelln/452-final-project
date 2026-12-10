@@ -17,6 +17,7 @@
 | 12/1 | Lacy, Jack | Discussed current work, future goals, practice presentation, and drew out diagrams for UI and to adjust ERD | 2 |
 | 12/1 | Lacy | Updated UI based on our discussion, made changes and updates to the home page, edited student search and action cards | 2 |
 | 12/2 | Lacy | Updates before presentation with formatting and beginning stats details | 1 |
+| 12/2 | Jack | Talked with Dr Bean about potential FERPA violations for the database | .5 |
 | 12/3 | Lacy | Defining actions and updating that in the program, updating stats page functionality | 2 |
 | 12/3 | Lacy | Set up initial report info | .5 |
 | 12/3 | Lacy | Adjusted search bar and continued working on correcting action cards and updated the database correctly | 2 |
@@ -26,9 +27,10 @@
 | 12/8 | Jack | Stats page: assignment dropdown linked to chart bars, entry notes, and more summary stats | 1 |
 | 12/8 | Lacy | Added a clicking feature on first page so you don't just need the search bar, manual edit info for a student or a delete for students who drop the class (delete not activated yet, handling tbd), added more stats to the stats page (ai per section, lab, online vs in person), adding more stats to view per homework assignment, double checking everything runs smoothly and UI matches across application | 3 |
 | 12/9 | Lacy | Set aside notes and discussions for next steps and added to README for final additionals | .5 |
+| 12/9 | Jack | Stats filters (date range with calendar, lecture/lab sections, online/in person), TA stats page, expandable student search results with split/timeline views, Settings students tab (view, add, edit), codebase cleanup, collaboration PDF | 1.5 |
 
 **Totals**
 
-- Jack: 24.5 hours
+- Jack: 26.5 hours
 - Lacy: 28.5 hours
-- **Everyone: 53 hours**
+- **Everyone: 55 hours**
