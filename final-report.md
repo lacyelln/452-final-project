@@ -6,7 +6,9 @@ Our AI Use Tracker has been developed as an extension to store data regarding AI
 
 ## Demo
 
-[Demo video](demo_movie.mov)
+Download: [Demo video](demo_movie.mov)
+
+Google drive link: https://drive.google.com/drive/folders/13fAWyq640K2RLgCPGWSDcbt97Jjc826o?usp=sharing
 
 ## Diagrams
 
