@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
+import { ASSIGNMENT_TYPES, formatAssignment, type AssignmentType } from "../lib/assignment";
 import { localToday } from "../lib/format";
 import type { Semester } from "../lib/semester";
 import { supabase } from "../lib/supabase";
@@ -19,7 +20,8 @@ export default function DraftPage({ page, semesters, semesterId, initialStudent,
 	const [selectedStudent, setSelectedStudent] = useState<{ id: string; semesterId: number | null } | null>(initialStudent ?? null);
 	const [selectionSemester, setSelectionSemester] = useState(semesterId);
 	const [pickerVersion, setPickerVersion] = useState(0);
-	const [assignment, setAssignment] = useState("");
+	const [assignmentType, setAssignmentType] = useState<AssignmentType | "">("");
+	const [assignmentNumber, setAssignmentNumber] = useState("");
 	const [submissionLink, setSubmissionLink] = useState("");
 	const [notes, setNotes] = useState("");
 	const [description, setDescription] = useState("");
@@ -48,8 +50,9 @@ export default function DraftPage({ page, semesters, semesterId, initialStudent,
 			setError("Search for and select a student in the current semester.");
 			return;
 		}
-		if (page === "entry" && (!assignment.trim() || !submissionLink.trim())) {
-			setError("Enter an assignment and submission link.");
+		const assignment = formatAssignment(assignmentType, assignmentNumber);
+		if (page === "entry" && (!assignment || !submissionLink.trim())) {
+			setError("Choose an assignment, enter a positive whole number if required, and provide a submission link.");
 			return;
 		}
 		if (page === "action" && !description.trim()) {
@@ -63,7 +66,7 @@ export default function DraftPage({ page, semesters, semesterId, initialStudent,
 			const { data, error: saveError } = page === "entry"
 				? await supabase.rpc("create_entry", {
 					p_student_id: Number(selectedStudent.id),
-					p_assignment: assignment.trim(),
+					p_assignment: assignment,
 					p_submission_link: submissionLink.trim(),
 					...(notes.trim() ? { p_notes: notes.trim() } : {}),
 					...(date ? { p_date: date } : {}),
@@ -73,10 +76,18 @@ export default function DraftPage({ page, semesters, semesterId, initialStudent,
 					p_description: description.trim(),
 					...(date ? { p_date: date } : {}),
 				});
-			if (saveError) throw new Error(saveError.message);
+			if (saveError) {
+				if (page === "entry" && saveError.code === "23505" &&
+					(saveError.message.includes("entry_student_assignment_unique_idx") || saveError.message.includes("entry_student_assignment_key_unique_idx"))) {
+					setError("duplicate-entry");
+					return;
+				}
+				throw new Error(saveError.message);
+			}
 			if (!data) throw new Error("The database did not return the saved record. Check before retrying.");
 
-			setAssignment("");
+			setAssignmentType("");
+			setAssignmentNumber("");
 			setSubmissionLink("");
 			setNotes("");
 			setDescription("");
@@ -118,10 +129,24 @@ export default function DraftPage({ page, semesters, semesterId, initialStudent,
 			<form className="draft-fields" onSubmit={save} onChange={() => setSuccess(null)}>
 				{page === "entry" ? (
 					<>
-						<label className="field">
-							<span>Assignment</span>
-							<input type="text" placeholder="Assignment name" value={assignment} onChange={(event) => setAssignment(event.target.value)} required disabled={busy} />
-						</label>
+						<div className="draft-assignment">
+							<label className="field">
+								<span>Assignment</span>
+								<select value={assignmentType} onChange={(event) => {
+									setAssignmentType(ASSIGNMENT_TYPES.find((type) => type === event.target.value) ?? "");
+									setAssignmentNumber("");
+								}} required disabled={busy}>
+									<option value="">Choose an assignment...</option>
+									{ASSIGNMENT_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+								</select>
+							</label>
+							{assignmentType && assignmentType !== "Final Exam" && (
+								<label className="field">
+									<span>Number</span>
+									<input type="text" inputMode="numeric" pattern="[0-9]+" placeholder="Number" value={assignmentNumber} onChange={(event) => setAssignmentNumber(event.target.value)} required disabled={busy} />
+								</label>
+							)}
+						</div>
 						<label className="field">
 							<span>Submission link</span>
 							<input type="url" placeholder="https://" value={submissionLink} onChange={(event) => setSubmissionLink(event.target.value)} required disabled={busy} />
@@ -146,7 +171,13 @@ export default function DraftPage({ page, semesters, semesterId, initialStudent,
 					{busy ? "Saving..." : page === "entry" ? "Save entry" : "Save action"}
 				</button>
 			</form>
-			{error && <p className="error" role="alert">{error}</p>}
+			{error && (
+				<p className="error" role="alert">
+					{error === "duplicate-entry" ? (
+						<>This student already has an entry for this assignment.<br />This AI entry was not saved.</>
+					) : error}
+				</p>
+			)}
 			{success && <p className="success" role="status">{success}</p>}
 		</div>
 	);

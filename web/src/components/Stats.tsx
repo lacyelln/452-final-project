@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { readAll } from '../lib/readAll'
+import { normalizeHomework } from '../lib/assignment'
 import type { Semester } from '../lib/semester'
 import { buildBreakdowns, buildStudentTimeline, type BreakdownItem, type SemesterBreakdowns, type StatsStudent } from '../lib/statsBreakdowns'
 import { formatDate, formatShortDate } from '../lib/format'
@@ -33,6 +34,7 @@ interface StatsData {
   assignments: string[]
   charts: Map<number, AssignmentStat[]>
   breakdowns: Map<number, SemesterBreakdowns>
+  actionBreakdowns: Map<number, SemesterBreakdowns> | null
   timeline: { date: string; count: number }[]
   entryIds: Set<number> // the entries that pass the filters
   totalEntries: number
@@ -103,10 +105,11 @@ function computeStats(raw: RawStats, filters: Filters, semesterId: number | null
       assignments = new Map()
       groups.set(entrySemester, assignments)
     }
-    let studentSet = assignments.get(entry.assignment)
+    const assignment = normalizeHomework(entry.assignment)
+    let studentSet = assignments.get(assignment)
     if (!studentSet) {
       studentSet = new Set()
-      assignments.set(entry.assignment, studentSet)
+      assignments.set(assignment, studentSet)
     }
     studentSet.add(entry.student_id)
   }
@@ -119,9 +122,10 @@ function computeStats(raw: RawStats, filters: Filters, semesterId: number | null
     })).sort((a, b) => a.studentCount - b.studentCount || a.assignment.localeCompare(b.assignment)))
   }
   return {
-    assignments: [...new Set(entries.map((entry) => entry.assignment))].sort((a, b) => a.localeCompare(b)),
+    assignments: [...new Set(entries.map((entry) => normalizeHomework(entry.assignment)))].sort((a, b) => a.localeCompare(b)),
     charts,
     breakdowns,
+    actionBreakdowns: actions === null ? null : buildBreakdowns(students, actions),
     timeline: buildStudentTimeline(entries, students),
     entryIds: new Set(entries.map((entry) => entry.id)),
     totalEntries: entries.length,
@@ -148,17 +152,18 @@ function summarize(data: StatsData) {
   }
 }
 
-function SectionBreakdown({ title, semesterIds, semesters, breakdowns, category }: {
+function SectionBreakdown({ title, semesterIds, semesters, breakdowns, category, stat }: {
   title: string
   semesterIds: number[]
   semesters: Semester[]
   breakdowns: Map<number, SemesterBreakdowns>
   category: keyof SemesterBreakdowns
+  stat: 'AI entry' | 'action'
 }) {
   return (
     <section className="stats-chart">
       <h3>{title}</h3>
-      <p className="muted">Distinct students with at least one AI entry. Sections are based on current student records.</p>
+      <p className="muted">Distinct students with at least one {stat}. Sections are based on current student records.</p>
       {semesterIds.length === 0 && <p className="muted">No students to display.</p>}
       {semesterIds.map((id) => {
         const items: BreakdownItem[] = breakdowns.get(id)?.[category] ?? []
@@ -245,7 +250,8 @@ export default function Stats({ semesters, semesterId }: { semesters: Semester[]
   const [selected, setSelected] = useState<string | null>(null) // the chosen assignment, from the dropdown or a bar
   const [error, setError] = useState<string | null>(null)
   const [retryKey, setRetryKey] = useState(0)
-  const [showTimeline, setShowTimeline] = useState(false)
+  const [stat, setStat] = useState<'AI entry' | 'action'>('AI entry')
+  const [criterion, setCriterion] = useState<'assignment' | keyof SemesterBreakdowns>('assignment')
 
   useEffect(() => {
     let cancelled = false
@@ -292,6 +298,15 @@ export default function Stats({ semesters, semesterId }: { semesters: Semester[]
     ? [...semesters.map((semester) => semester.id), ...new Set([...(data instanceof Error ? [] : data?.charts.keys() ?? []), ...(data instanceof Error ? [] : data?.breakdowns.keys() ?? [])].filter((id) => !semesters.some((semester) => semester.id === id)))]
     : [semesterId]
   const timelineMax = data === null || data instanceof Error ? 0 : data.timeline.reduce((max, point) => Math.max(max, point.count), 0)
+  const criteria: { value: 'assignment' | keyof SemesterBreakdowns; label: string }[] = [
+    ...(stat === 'AI entry' ? [{ value: 'assignment' as const, label: 'Assignment' }] : []),
+    { value: 'lecture', label: 'Lecture section' },
+    { value: 'lab', label: 'Lab section' },
+    { value: 'attendance', label: 'Online / in person' },
+  ]
+  const selectedBreakdowns = data === null || data instanceof Error
+    ? null
+    : stat === 'AI entry' ? data.breakdowns : data.actionBreakdowns
 
   return (
     <div className="stats-page">
@@ -373,41 +388,64 @@ export default function Stats({ semesters, semesterId }: { semesters: Semester[]
             </div>
           )}
           <section className="stats-chart">
-            <div>
-              <button type="button" className="btn btn-secondary btn-small" aria-expanded={showTimeline} aria-controls={showTimeline ? 'ai-entry-timeline' : undefined} onClick={() => setShowTimeline((open) => !open)}>
-                {showTimeline ? 'Hide timeline' : 'View timeline'}
-              </button>
+            <div id="ai-entry-timeline" className="semester-chart">
+              <h4>AI entry timeline</h4>
+              <p className="muted">Distinct students with AI entries across all assignments, earliest first. Only dates with entries are shown; spacing does not reflect elapsed time. Entry dates may differ from when AI was used.</p>
+              {data.timeline.length === 0 ? <p className="muted">No AI entries recorded.</p> : (
+                <div className="timeline-scroll" role="region" aria-label="Students with AI entries by date" tabIndex={0}>
+                  <ol className="timeline-bars">
+                    {data.timeline.map((point) => (
+                      <li key={point.date}>
+                        <div className="timeline-plot">
+                          <div className="timeline-bar" style={{ height: `${point.count / timelineMax * 100}%` }}>
+                            <span aria-hidden="true">{point.count}</span>
+                          </div>
+                        </div>
+                        <div className="timeline-date">
+                          <time dateTime={point.date} aria-label={formatDate(point.date)}>{formatShortDate(point.date)}</time>
+                        </div>
+                        <span className="visually-hidden">{point.count} {point.count === 1 ? 'student' : 'students'}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
             </div>
-            {showTimeline && (
-              <div id="ai-entry-timeline" className="semester-chart">
-                <h4>AI entry timeline</h4>
-                <p className="muted">Distinct students with AI entries across all assignments, earliest first. Only dates with entries are shown; spacing does not reflect elapsed time. Entry dates may differ from when AI was used.</p>
-                {data.timeline.length === 0 ? <p className="muted">No AI entries recorded.</p> : (
-                  <div className="timeline-scroll" role="region" aria-label="Students with AI entries by date" tabIndex={0}>
-                    <ol className="timeline-bars">
-                      {data.timeline.map((point) => (
-                        <li key={point.date}>
-                          <div className="timeline-plot">
-                            <div className="timeline-bar" style={{ height: `${point.count / timelineMax * 100}%` }}>
-                              <span aria-hidden="true">{point.count}</span>
-                            </div>
-                          </div>
-                          <div className="timeline-date">
-                            <time dateTime={point.date} aria-label={formatDate(point.date)}>{formatShortDate(point.date)}</time>
-                          </div>
-                          <span className="visually-hidden">{point.count} {point.count === 1 ? 'student' : 'students'}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                )}
-              </div>
-            )}
           </section>
-          <SectionBreakdown title="AI usage by lecture section" semesterIds={semesterIds} semesters={semesters} breakdowns={data.breakdowns} category="lecture" />
-          <SectionBreakdown title="AI usage by lab section" semesterIds={semesterIds} semesters={semesters} breakdowns={data.breakdowns} category="lab" />
-          <SectionBreakdown title="AI usage: online vs. in person" semesterIds={semesterIds} semesters={semesters} breakdowns={data.breakdowns} category="attendance" />
-          {data.assignments.length === 0 ? (
+          <div className="stats-breakdown-picker" aria-label="Choose a statistics breakdown">
+            <span>Choose to see:</span>
+            <Dropdown
+              label="Statistic"
+              options={[{ label: 'AI entries' }, { label: 'Actions' }]}
+              value={stat === 'AI entry' ? 0 : 1}
+              onChange={(index) => {
+                setStat(index === 0 ? 'AI entry' : 'action')
+                if (index === 1 && criterion === 'assignment') setCriterion('lecture')
+              }}
+            />
+            <span>by</span>
+            <Dropdown
+              label="Breakdown criteria"
+              options={criteria}
+              value={criteria.findIndex((item) => item.value === criterion)}
+              onChange={(index) => setCriterion(criteria[index].value)}
+            />
+          </div>
+          {criterion !== 'assignment' && (
+            selectedBreakdowns === null ? (
+              <p className="error" role="alert">Could not load actions for this breakdown. Try reloading the page.</p>
+            ) : (
+              <SectionBreakdown
+                title={`${stat === 'AI entry' ? 'AI entries' : 'Actions'} by ${criteria.find((item) => item.value === criterion)?.label.toLowerCase()}`}
+                semesterIds={semesterIds}
+                semesters={semesters}
+                breakdowns={selectedBreakdowns}
+                category={criterion}
+                stat={stat}
+              />
+            )
+          )}
+          {criterion === 'assignment' && (data.assignments.length === 0 ? (
             <p className="muted">No assignments with AI entries in {semesterId === null ? 'any semester' : 'this semester'}.</p>
           ) : (
             <>
@@ -428,10 +466,10 @@ export default function Stats({ semesters, semesterId }: { semesters: Semester[]
                 />
               </div>
             </>
-          )}
+          ))}
         </>
       )}
-      {assignment !== undefined && data !== null && !(data instanceof Error) && <AssignmentEntries searchTerm={assignment} semesterId={semesterId} semesters={semesters} entryNotes allowedIds={data.entryIds} />}
+      {criterion === 'assignment' && assignment !== undefined && data !== null && !(data instanceof Error) && <AssignmentEntries searchTerm={assignment} semesterId={semesterId} semesters={semesters} entryNotes allowedIds={data.entryIds} />}
     </div>
   )
 }

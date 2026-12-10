@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { readAll } from '../lib/readAll'
+import { normalizeHomework } from '../lib/assignment'
 import { groupNotes } from '../lib/groupNotes'
 import type { Semester } from '../lib/semester'
 import { supabase } from '../lib/supabase'
@@ -40,7 +41,7 @@ async function loadEntries(term: string, semesterId: number | null): Promise<Omi
         .rpc('read_entries', { p_assignment: term, ...(semesterId === null ? {} : { p_semester_id: semesterId }) })
         .range(from, to),
     )
-    const entries = matches.filter((entry) => entry.assignment === term)
+    const entries = matches.filter((entry) => normalizeHomework(entry.assignment) === term)
     if (entries.length === 0) return { entries, students: new Map(), staffNames: new Map(), error: null }
 
     const studentIds = [...new Set(entries.map((entry) => entry.student_id))]

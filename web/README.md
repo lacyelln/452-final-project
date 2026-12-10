@@ -9,8 +9,10 @@ npm run dev            # http://localhost:5173
 ```
 
 The signed-in navigation has Home, Assignment Stats, and TA Stats pages. Assignment Stats
-shows AI usage per assignment (filterable by date range, lecture and lab sections, and
-online/in person) and lets you pick an assignment to see its entries. TA Stats lists every
+shows AI entries or actions by lecture section, lab section, or attendance, and AI entries
+by assignment. Breakdowns count distinct students and can be filtered by date range,
+lecture and lab sections, and online/in person. Pick an assignment to see its entries.
+TA Stats lists every
 staff member with their entry and action counts. Clicking a navigation item resets that
 page, including unsaved form content, while keeping the selected semester.
 
@@ -21,6 +23,8 @@ use **View entry** to see the submitted details.
 The selected student's AI Entries and AI Actions counts follow the selected semester,
 or include all semesters when that option is selected.
 Use **Add AI Entry** or **Add AI Action** to save a record for the selected student.
+For an AI entry, choose an assignment type and enter its positive number (except for Final
+Exam). Existing numbered `HW` and `Homework` names are grouped together in assignment stats.
 These forms require the `create_entry` and `create_action` SQL functions; the
 database records the signed-in staff member automatically.
 

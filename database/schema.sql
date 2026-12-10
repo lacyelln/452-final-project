@@ -103,6 +103,16 @@ alter table public.action add column if not exists action_type public.action_typ
 -- Allows fast lookup of "all actions" or "all entries" for a given student
 create index if not exists student_semester_id_idx on public.student(semester_id);
 create index if not exists entry_student_id_idx  on public.entry(student_id);
+create or replace function public.assignment_key(name text)
+returns text
+language sql immutable strict
+set search_path = ''
+as $$
+  select regexp_replace(lower(trim(name)), '^(hw|homework)[[:space:]]*0*([0-9]+)$', 'homework \2');
+$$;
+create unique index if not exists entry_student_assignment_key_unique_idx
+  on public.entry(student_id, public.assignment_key(assignment));
+drop index if exists public.entry_student_assignment_unique_idx;
 create index if not exists action_student_id_idx on public.action(student_id);
 
 -- Student records are sensitive. Supabase exposes public tables through its REST API,

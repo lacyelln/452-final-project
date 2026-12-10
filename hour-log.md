@@ -28,9 +28,10 @@
 | 12/8 | Lacy | Added a clicking feature on first page so you don't just need the search bar, manual edit info for a student or a delete for students who drop the class (delete not activated yet, handling tbd), added more stats to the stats page (ai per section, lab, online vs in person), adding more stats to view per homework assignment, double checking everything runs smoothly and UI matches across application | 3 |
 | 12/9 | Lacy | Set aside notes and discussions for next steps and added to README for final additionals | .5 |
 | 12/9 | Jack | Stats filters (date range with calendar, lecture/lab sections, online/in person), TA stats page, expandable student search results with split/timeline views, Settings students tab (view, add, edit), codebase cleanup, collaboration PDF | 1.5 |
+| 12/9 | Lacy | Added a rule for one AI entry per student per assignment (edited ai entry card for this) and updated the navigation of stats page so it's easier to view stats | 2 |
 
 **Totals**
 
 - Jack: 26.5 hours
-- Lacy: 28.5 hours
+- Lacy: 30+ hours
 - **Everyone: 55 hours**

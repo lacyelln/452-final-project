@@ -55,6 +55,26 @@ node scripts/apply-schema.mjs
   ```
   Do not do this on a project with real student data.
 
+Each student may have only one AI entry per assignment per semester. Assignment names are
+compared without regard to capitalization or surrounding spaces; numbered `HW` and
+`Homework` names also match (for example, `HW 01` and `Homework 1`). The unique index in
+`schema.sql` also applies to existing databases, but it cannot be created while duplicates
+exist. Before applying it, find duplicate groups with:
+
+```sql
+select student_id,
+       regexp_replace(lower(trim(assignment)), '^(hw|homework)[[:space:]]*0*([0-9]+)$', 'homework \2') as assignment,
+       array_agg(id order by id) as entry_ids
+from public.entry
+group by student_id, regexp_replace(lower(trim(assignment)), '^(hw|homework)[[:space:]]*0*([0-9]+)$', 'homework \2')
+having count(*) > 1;
+```
+
+Review and resolve duplicates manually before rerunning `schema.sql`; no entries are removed
+automatically. Since a student row belongs to one semester, the same assignment can have an
+entry for the same person in a different semester. Apply `rpc/read_entries.sql` after
+`schema.sql` so assignment searches also recognize the two homework names.
+
 ## How access works (summary)
 
 - Every table has RLS on. With no matching policy, a role can read and write nothing.

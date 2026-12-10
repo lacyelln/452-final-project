@@ -14,6 +14,7 @@
 --   * p_semester_id: entries about any student in that semester.
 --   * p_assignment: case-insensitive "contains" match ('hw3' finds 'HW3 Part 2'). Uses
 --     position(), not ilike, so a % or _ typed in the name isn't treated as a wildcard.
+--     Numbered HW and Homework names are also matched against their shared assignment key.
 --   * p_entered_by: entries written by that staff id.
 --
 -- Only for reads. Don't copy the all-optional pattern into update/delete functions: a
@@ -48,7 +49,8 @@ as $$
     and (p_semester_id is null or exists (
           select 1 from public.student s
           where s.id = e.student_id and s.semester_id = p_semester_id))
-    and (p_assignment  is null or position(lower(trim(p_assignment)) in lower(e.assignment)) > 0)
+    and (p_assignment  is null or position(lower(trim(p_assignment)) in lower(e.assignment)) > 0
+         or position(public.assignment_key(p_assignment) in public.assignment_key(e.assignment)) > 0)
     and (p_entered_by  is null or e.entered_by = p_entered_by)
   order by e.date desc, e.id desc;
 $$;
