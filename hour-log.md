@@ -1,6 +1,7 @@
 | Date  | Who        | What                                                                                                                                                                        | Hours |
 | ----- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
 | 11/18 | Jack       | ERD and Architecture Diagram                                                                                                                                                | 1.5   |
+| 11/19 | Jack | Talked with a coworker (another TA) about the ERD and whether it supports the kinds of questions we'd want to answer | .5 |
 | 11/20 | Jack, Lacy | Discuss Architecture with Prof Reynolds                                                                                                                                     | 1     |
 | 11/23 | Jack       | Refined table schema, came up with RLS policies, triggers, and other helpful auth function                                                                                  | 4.5   |
 | 11/24 | Jack       | Made cs110.aiflagtracker@gmail.com account and setup Google SMTP for supabase to use to send magic links for sign up                                                        | 3     |
@@ -32,9 +33,10 @@
 | 12/9 | Lacy | Added a rule for one AI entry per student per assignment (edited ai entry card for this) and updated the navigation of stats page so it's easier to view stats | 2 |
 | 12/10 | Jack | Edit history for entries/actions (history tables, Last updated by, View history), row/grid view preferences, assignment table with Canvas assignment import and filterable entry dropdown | 1 |
 | 12/10 | Jack | Researched BYU FERPA policies and national laws on storing FERPA data with cloud computing providers | 1 |
+| 12/10 | Jack | Watched videos about how PostgREST works | .5 |
 
 **Totals**
 
-- Jack: 29 hours
+- Jack: 30 hours
 - Lacy: 30+ hours
-- **Everyone: 59.5 hours**
+- **Everyone: 60.5 hours**
